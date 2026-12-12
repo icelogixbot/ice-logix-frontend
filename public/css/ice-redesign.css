@@ -43,7 +43,12 @@
   --rd-glass-line: rgba(255, 255, 255, 0.09);
   --rd-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
-  --rd-font: 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  /* 5 фирменных шрифтов ICE LOGIX (локальные variable woff2 в /fonts/) */
+  --rd-font: 'Golos Text', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --rd-font-display: 'Commissioner', 'Golos Text', -apple-system, sans-serif;
+  --rd-font-card: 'Rubik', 'Golos Text', -apple-system, sans-serif;
+  --rd-font-num: 'Tektur', 'Golos Text', -apple-system, sans-serif;
+  --rd-font-brand: 'Unbounded', 'Commissioner', 'Golos Text', sans-serif;
 
   /* связка со старыми переменными, чтобы остальные экраны подтянулись к новой палитре */
   --ui-bg: var(--rd-bg);
@@ -112,7 +117,7 @@ html body .balance-island {
   box-shadow: none !important;
   transform: none !important;
 }
-html body .balance-amount { font-size: 14px !important; font-weight: 800 !important; color: var(--rd-tx) !important; text-shadow: none !important; gap: 3px !important; font-variant-numeric: tabular-nums; }
+html body .balance-amount { font-family: var(--rd-font-card) !important; font-size: 14px !important; font-weight: 700 !important; color: var(--rd-tx) !important; text-shadow: none !important; gap: 3px !important; font-variant-numeric: tabular-nums; }
 html body .balance-add {
   width: 26px; height: 26px; padding: 0;
   border-radius: 50% !important;
@@ -249,8 +254,8 @@ html body .cny-badge {
 }
 html body .cny-flag { display: none !important; }
 html body .cny-tagline { color: #B9C9E4 !important; }
-html body .cny-main-rate { font-weight: 800 !important; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-html body .cny-rate-val { font-family: var(--rd-font) !important; color: #fff !important; text-shadow: none !important; }
+html body .cny-main-rate { font-family: var(--rd-font-num) !important; font-weight: 700 !important; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+html body .cny-rate-val { font-family: var(--rd-font-num) !important; color: #fff !important; text-shadow: none !important; font-variant-numeric: tabular-nums; }
 html body .cny-subtitle { color: #B9C9E4 !important; }
 html body .cny-subtitle strong { color: #fff !important; }
 html body .banner-btn.cny-btn {
@@ -278,12 +283,12 @@ html body .story-card:not(.marketplace-story) .story-label { color: var(--rd-tx)
 
 /* ─── Заголовки разделов ─── */
 html body .rd-sec-h { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
-html body .rd-sec-h h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--rd-tx); }
+html body .rd-sec-h h3 { margin: 0; font-family: var(--rd-font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.015em; color: var(--rd-tx); }
 html body .rd-pill {
   display: inline-flex; align-items: center; gap: 6px;
   height: 26px; padding: 0 10px; border-radius: 999px;
   background: var(--rd-tint); color: var(--rd-b300);
-  font-size: 12px; font-weight: 700;
+  font-family: var(--rd-font-card); font-size: 12px; font-weight: 600;
 }
 html body .rd-pill i { width: 6px; height: 6px; border-radius: 50%; background: #3FD8F2; display: inline-block; }
 
@@ -303,8 +308,8 @@ html body .product-card .wb-card-cart-btn {
   width: 36px !important; height: 36px !important; border-radius: 50% !important;
   background: var(--rd-blue) !important; color: #fff !important; border: 0 !important; box-shadow: none !important;
 }
-html body .product-card .font-mono { font-family: var(--rd-font) !important; font-variant-numeric: tabular-nums; }
-html body .product-card .text-cyan-400 { color: var(--rd-tx) !important; font-size: 17px !important; font-weight: 800 !important; }
+html body .product-card .font-mono { font-family: var(--rd-font-card) !important; font-variant-numeric: tabular-nums; }
+html body .product-card .text-cyan-400 { font-family: var(--rd-font-card) !important; color: var(--rd-tx) !important; font-size: 17px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; }
 html body .product-card .text-amber-400 { color: var(--rd-warn) !important; }
 
 /* подписи быстрых действий не обрезаем */
@@ -321,13 +326,13 @@ html body .banner-slide-cny .cny-subtitle .byn-sign { color: #fff !important; }
 
 /* ─── Общие компоненты нового дизайна (rd-*) ─── */
 .rd-screen { display: block; }
-.rd-h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--rd-tx); }
+.rd-h1 { margin: 0; font-family: var(--rd-font-display); font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--rd-tx); }
 .rd-sub { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--rd-tx2); }
 .rd-card { background: var(--rd-s1); border: 1px solid var(--rd-line); border-radius: var(--rd-r16); }
 .rd-chev { width: 22px; height: 22px; flex-shrink: 0; color: var(--rd-tx3); }
 .rd-badge {
   display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px;
-  background: var(--rd-tint-2); color: var(--rd-b300); font-size: 11px; font-weight: 800; margin-left: 8px;
+  background: var(--rd-tint-2); color: var(--rd-b300); font-family: var(--rd-font-card); font-size: 11px; font-weight: 700; margin-left: 8px;
 }
 
 /* кнопки */
@@ -458,8 +463,8 @@ html body .bg-white\/5 { background-color: rgba(255, 255, 255, 0.04) !important;
 html body .rounded-3xl { border-radius: var(--rd-r22) !important; }
 html body .rounded-2xl { border-radius: var(--rd-r16) !important; }
 
-/* цифры в ценах: тот же шрифт, ровные цифры */
-html body .font-mono { font-family: var(--rd-font) !important; font-variant-numeric: tabular-nums; }
+/* цифры в ценах и карточках: Rubik с табличными цифрами */
+html body .font-mono { font-family: var(--rd-font-card) !important; font-variant-numeric: tabular-nums; }
 
 /* значок рубля внутри текста: цвет текста, а не неон */
 html body .byn-cyan, html body .byn-sign.byn-cyan { color: inherit; }
@@ -468,12 +473,12 @@ html body .byn-sign { filter: none !important; }
 html body .byn-sign.byn-cyan { fill: currentColor; }
 
 /* корзина (cart.css): новый вид */
-html body .wb-cart-title { font-size: 26px !important; font-weight: 800 !important; letter-spacing: -0.02em; }
+html body .wb-cart-title { font-family: var(--rd-font-display) !important; font-size: 26px !important; font-weight: 800 !important; letter-spacing: -0.02em; }
 html body .wb-cart-card {
   background: var(--rd-s1) !important; border: 1px solid var(--rd-line) !important;
   border-radius: var(--rd-r16) !important; box-shadow: none !important;
 }
-html body .wb-current-price { color: var(--rd-tx) !important; font-size: 17px !important; }
+html body .wb-current-price { font-family: var(--rd-font-card) !important; color: var(--rd-tx) !important; font-size: 17px !important; font-variant-numeric: tabular-nums; }
 html body .wb-buy-item-btn {
   background: var(--rd-tint) !important; color: var(--rd-b300) !important;
   border: 0 !important; border-radius: 10px !important; box-shadow: none !important; font-weight: 700 !important;
@@ -499,7 +504,7 @@ html body #changeAvatarBtn { background: var(--rd-blue) !important; border-color
 html body #kycVerificationBtn > div:first-child svg, html body #bonusShopBtn > div:first-child svg, html body #adminPanelBtn > div:first-child svg { width: 20px; height: 20px; }
 
 /* ─── Шапки подэкранов: заголовок не ломается из-за кнопки справа ─── */
-html body .full-screen-modal-header h2, html body .full-screen-modal-header h3 { letter-spacing: -0.01em; }
+html body .full-screen-modal-header h2, html body .full-screen-modal-header h3 { font-family: var(--rd-font-display); letter-spacing: -0.015em; }
 
 /* ═══ Готовые компоненты для НОВЫХ экранов (описаны в скилле ice-design-system) ═══ */
 
@@ -554,22 +559,28 @@ html body .full-screen-modal-header h2, html body .full-screen-modal-header h3 {
 .rd-empty { text-align: center; padding: 40px 24px; }
 .rd-empty-ico { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; background: var(--rd-tint); color: var(--rd-b400); display: flex; align-items: center; justify-content: center; }
 .rd-empty-ico svg { width: 30px; height: 30px; }
-.rd-empty-title { font-size: 18px; font-weight: 800; color: var(--rd-tx); }
+.rd-empty-title { font-family: var(--rd-font-display); font-size: 18px; font-weight: 800; color: var(--rd-tx); }
 .rd-empty-text { margin: 6px auto 18px; max-width: 280px; font-size: 14px; line-height: 1.45; color: var(--rd-tx2); }
 
 /* цена и заголовок раздела */
-.rd-price { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--rd-tx); }
-.rd-price-big { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rd-price { font-family: var(--rd-font-card); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--rd-tx); }
+.rd-price-big { font-family: var(--rd-font-card); font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .rd-price .byn-sign, .rd-price-big .byn-sign { height: 0.82em; width: auto; margin-left: 0.18em; vertical-align: -0.06em; }
 .rd-section { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 12px; }
-.rd-section h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--rd-tx); }
+.rd-section h2 { margin: 0; font-family: var(--rd-font-display); font-size: 19px; font-weight: 800; letter-spacing: -0.015em; color: var(--rd-tx); }
 .rd-link { color: var(--rd-b400); font-weight: 600; font-size: 13px; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; padding: 0; }
 
 /* статус-метки */
-.rd-status { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--rd-tint); color: var(--rd-b300); }
+.rd-status { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; font-family: var(--rd-font-card); font-size: 12px; font-weight: 600; background: var(--rd-tint); color: var(--rd-b300); }
 .rd-status.ok { background: rgba(61, 214, 140, 0.13); color: var(--rd-ok); }
 .rd-status.warn { background: rgba(255, 194, 74, 0.13); color: var(--rd-warn); }
 .rd-status.bad { background: rgba(255, 107, 122, 0.13); color: var(--rd-bad); }
+
+/* роли шрифтов для типовых блоков экранов (Commissioner / Rubik / Tektur / Unbounded) */
+.rv-hub-title, .rv-hub h2, .pf-name, .no-title, .lc-title, .hb-t { font-family: var(--rd-font-display); }
+.oc-status, .oc-price, .oc-sum, html body .wl-amount input { font-family: var(--rd-font-card) !important; font-variant-numeric: tabular-nums; }
+.rd-num, [data-hb-r1], [data-hb-r100] { font-family: var(--rd-font-num) !important; font-variant-numeric: tabular-nums; }
+.rd-brand-title { font-family: var(--rd-font-brand); }
 
 /* плавающая панель главного действия над нижним меню */
 .rd-cta {
