@@ -1,0 +1,676 @@
+/* ═══════════════════════════════════════════════════════════════════
+   ICE LOGIX · Адаптивный веб-режим (icelogix.by) и окна двойного входа
+   Подключается после ice-light.css. Все цвета строго из --rd-*.
+   Mobile (<768px): идентично Mini App.
+   Tablet (768–1099px): центрированная сетка и аккуратная панель.
+   Desktop (>=1100px): боковая навигация слева, широкая витрина, модалки.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* В веб-режиме заглушка никогда не показывается */
+html.is-web-mode #browserLandingGate,
+body.is-web-mode #browserLandingGate {
+  display: none !important;
+}
+
+/* В веб-режиме кнопка «Назад» (.rd-back) всегда видна (нет нативной Telegram BackButton) */
+html.is-web-mode .rd-back,
+body.is-web-mode .rd-back {
+  display: inline-flex !important;
+}
+
+/* Аккуратная кнопка «Войти» в шапке для гостей */
+html.is-web-mode body .app-header #loginBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px !important;
+  min-height: 44px !important;
+  width: auto !important;
+  padding: 0 18px !important;
+  border-radius: 12px !important;
+  background: var(--rd-blue) !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.14s ease;
+}
+
+html.is-web-mode body .app-header #loginBtn:hover {
+  background: var(--rd-blue-hi) !important;
+}
+
+html.is-web-mode body .app-header #loginBtn:active {
+  transform: scale(0.97);
+}
+
+html.light-theme.is-web-mode body .app-header {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: var(--rd-line) !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.light-theme.is-web-mode body .app-header .icon-btn:not(#loginBtn),
+html.light-theme.is-web-mode body .app-header #globalSearchBtn {
+  color: var(--rd-tx) !important;
+  background: rgba(15, 23, 42, 0.06) !important;
+}
+
+html.light-theme.is-web-mode body .app-header .icon-btn:not(#loginBtn) svg,
+html.light-theme.is-web-mode body .app-header #globalSearchBtn svg {
+  color: var(--rd-tx) !important;
+  stroke: var(--rd-tx) !important;
+}
+
+/* Указатель мыши и ховеры в браузере */
+html.is-web-mode .tab-item,
+html.is-web-mode .app-header .icon-btn,
+html.is-web-mode .user-avatar,
+html.is-web-mode .logo-img,
+html.is-web-mode .balance-add {
+  cursor: pointer;
+}
+
+html.is-web-mode .app-header .icon-btn:hover {
+  background: var(--rd-tint) !important;
+  color: var(--rd-b300) !important;
+}
+
+/* ─── Планшет (768px – 1099px): центрированный контейнер и 3 колонки ─── */
+@media (min-width: 768px) {
+  html.is-web-mode body {
+    overflow-x: hidden;
+  }
+
+  html.is-web-mode #app {
+    max-width: 960px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  html.is-web-mode .app-header {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 928px;
+    top: 14px !important;
+    height: 62px;
+    padding: 0 16px !important;
+  }
+
+  html.is-web-mode .main-content {
+    padding-top: 90px !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+    padding-bottom: 116px !important;
+  }
+
+  html.is-web-mode .tab-bar {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 520px;
+    bottom: 16px !important;
+  }
+
+  html.is-web-mode #wbStickyDock,
+  html.is-web-mode .wb-sticky-dock,
+  html.is-web-mode .rd-cta {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 520px;
+  }
+
+  /* Адаптивный промо-баннер: не раздувается по вертикали на широком экране */
+  html.is-web-mode .hb {
+    margin: 14px 0 0;
+  }
+
+  html.is-web-mode .hb-track {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  html.is-web-mode .hb-slide {
+    aspect-ratio: auto !important;
+    height: 192px !important;
+    min-height: 192px !important;
+    max-height: 204px !important;
+  }
+
+  html.is-web-mode .hb-txt {
+    padding: 18px 0 18px 24px;
+    max-width: 68%;
+  }
+
+  html.is-web-mode .hb-t {
+    font-size: 28px;
+  }
+
+  html.is-web-mode .hb-s {
+    font-size: 14px;
+  }
+
+  html.is-web-mode .hb-art {
+    right: 22px;
+    max-width: 164px;
+  }
+
+  /* Адаптивные сетки витрины и каталога */
+  html.is-web-mode .products-grid,
+  html.is-web-mode #popularProductsGrid,
+  html.is-web-mode .catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+
+  /* Центрированные модалки на планшете и ПК */
+  html.is-web-mode .glass-modal {
+    max-width: 460px !important;
+  }
+
+  html.is-web-mode .full-screen-modal-overlay > *:not(.full-screen-modal-header) {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+  }
+}
+
+/* ─── Десктоп (>= 1100px): левая боковая панель + широкая рабочая область ─── */
+@media (min-width: 1100px) {
+  html.is-web-mode #app {
+    max-width: 1320px;
+    padding-left: 244px;
+    box-sizing: border-box;
+  }
+
+  html.is-web-mode .app-header {
+    left: 264px !important;
+    right: 24px !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: 1032px;
+    margin-left: auto;
+    margin-right: auto;
+    top: 16px !important;
+    height: 64px;
+    padding: 0 20px !important;
+  }
+
+  html.is-web-mode .main-content {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding-top: 96px !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+    padding-bottom: 56px !important;
+  }
+
+  /* Боковая панель навигации слева */
+  html.is-web-mode body .tab-bar {
+    position: fixed !important;
+    top: 16px !important;
+    left: 16px !important;
+    right: auto !important;
+    bottom: 16px !important;
+    transform: none !important;
+    width: 220px !important;
+    max-width: 220px !important;
+    height: auto !important;
+    display: flex !important;
+    grid-template-columns: none !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    padding: 16px 12px !important;
+    background: var(--rd-s1) !important;
+    border: 1px solid var(--rd-line) !important;
+    border-radius: var(--rd-r22) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28) !important;
+    z-index: 90 !important;
+  }
+
+  html.light-theme.is-web-mode body .tab-bar {
+    background: var(--rd-s1) !important;
+    border: 1px solid var(--rd-line) !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  html.is-web-mode body .tab-bar::before {
+    content: 'ICE LOGIX';
+    display: block;
+    font-family: var(--rd-font-brand);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--rd-tx);
+    padding: 8px 12px 16px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--rd-line);
+  }
+
+  html.is-web-mode body .tab-item,
+  html.is-web-mode body .tab-item.center-calc-tab {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    height: 46px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    transition: background-color 0.16s ease, color 0.16s ease !important;
+  }
+
+  html.is-web-mode body .tab-item:hover {
+    background: var(--rd-s2) !important;
+    color: var(--rd-tx) !important;
+  }
+
+  html.is-web-mode body .tab-item.active,
+  html.light-theme.is-web-mode body .tab-item.active,
+  html.is-web-mode body .tab-item.center-calc-tab.active,
+  html.light-theme.is-web-mode body .tab-item.center-calc-tab.active {
+    background: var(--rd-blue) !important;
+    color: #FFFFFF !important;
+  }
+
+  html.is-web-mode body .tab-item.active .tab-label,
+  html.light-theme.is-web-mode body .tab-item.active .tab-label,
+  html.is-web-mode body .tab-item.active .tab-icon,
+  html.light-theme.is-web-mode body .tab-item.active .tab-icon {
+    color: #FFFFFF !important;
+  }
+
+  html.is-web-mode body .tab-item .tab-icon,
+  html.is-web-mode body .tab-item.active .tab-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 10px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    flex-shrink: 0;
+  }
+
+  html.is-web-mode body .tab-item .tab-icon svg,
+  html.is-web-mode body .tab-item.center-calc-tab .tab-icon svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+
+  html.is-web-mode body .tab-item .tab-label {
+    display: inline-block !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    text-align: left;
+    line-height: 1.2;
+  }
+
+  /* Вкладка «Расчёт» на ПК: спокойный пункт меню, не перебивающий активную вкладку */
+  html.is-web-mode body .tab-item.center-calc-tab:not(.active),
+  html.light-theme.is-web-mode body .tab-item.center-calc-tab:not(.active) {
+    background: transparent !important;
+    color: var(--rd-tx2) !important;
+    margin: 0 !important;
+  }
+
+  html.is-web-mode body .tab-item.center-calc-tab:not(.active):hover,
+  html.light-theme.is-web-mode body .tab-item.center-calc-tab:not(.active):hover {
+    background: var(--rd-s2) !important;
+    color: var(--rd-tx) !important;
+  }
+
+  html.is-web-mode body .tab-item.center-calc-tab .tab-icon,
+  html.light-theme.is-web-mode body .tab-item.center-calc-tab .tab-icon,
+  html.is-web-mode body .tab-item.center-calc-tab.active .tab-icon,
+  html.light-theme.is-web-mode body .tab-item.center-calc-tab.active .tab-icon {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: inherit !important;
+  }
+
+  html.is-web-mode body .tab-item.center-calc-tab:not(.active) .tab-label {
+    color: inherit !important;
+    font-weight: 600 !important;
+  }
+
+  html.is-web-mode .hb-slide {
+    height: 210px !important;
+    min-height: 210px !important;
+    max-height: 214px !important;
+  }
+
+  html.is-web-mode .hb-t {
+    font-size: 32px;
+  }
+
+  html.is-web-mode body #tabCartBadge,
+  html.is-web-mode body #cartBadge {
+    top: 2px !important;
+    right: -2px !important;
+    border-color: var(--rd-s1) !important;
+  }
+
+  /* Плавающие панели действия сдвигаются вправо от бокового меню */
+  html.is-web-mode #wbStickyDock,
+  html.is-web-mode .wb-sticky-dock,
+  html.is-web-mode .rd-cta {
+    left: calc(244px + (100% - 244px) / 2) !important;
+    bottom: 20px !important;
+    max-width: 560px;
+  }
+
+  /* 4 колонки товаров на широком экране */
+  html.is-web-mode .products-grid,
+  html.is-web-mode #popularProductsGrid,
+  html.is-web-mode .catalog-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Окна двойного входа (WebAuth), подтверждения почты и +375
+   ═══════════════════════════════════════════════════════════════════ */
+.wa-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483610;
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+html.light-theme .wa-overlay {
+  background: rgba(11, 18, 32, 0.48);
+}
+
+.wa-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  background: var(--rd-s1);
+  border: 1px solid var(--rd-line-2);
+  border-radius: var(--rd-r22);
+  padding: 24px 22px 22px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  color: var(--rd-tx);
+  box-sizing: border-box;
+}
+
+html.light-theme .wa-card {
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.16);
+}
+
+.wa-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.wa-title {
+  margin: 0;
+  font-family: var(--rd-font-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--rd-tx);
+}
+
+.wa-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--rd-tx2);
+}
+
+.wa-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid var(--rd-line);
+  background: var(--rd-s2);
+  color: var(--rd-tx2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.wa-close:hover {
+  background: var(--rd-s3);
+  color: var(--rd-tx);
+}
+
+.wa-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--rd-s2);
+  border: 1px solid var(--rd-line);
+  margin-bottom: 16px;
+}
+
+.wa-seg-btn {
+  height: 38px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--rd-tx2);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.wa-seg-btn.is-active {
+  background: var(--rd-blue);
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.wa-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wa-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rd-tx3);
+}
+
+.wa-divider::before,
+.wa-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rd-line);
+}
+
+.wa-oauth-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--rd-line-2);
+  background: var(--rd-s2);
+  color: var(--rd-tx);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.wa-oauth-btn:hover {
+  border-color: var(--rd-b400);
+  background: var(--rd-s3);
+}
+
+.wa-tg-box {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: var(--rd-s2);
+  border: 1px solid var(--rd-line);
+  text-align: center;
+}
+
+.wa-field-hint {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--rd-tx3);
+  min-height: 17px;
+}
+
+.wa-field-hint.is-ok { color: var(--rd-ok); }
+.wa-field-hint.is-bad { color: var(--rd-bad); }
+.wa-field-hint.is-warn { color: var(--rd-warn); }
+
+.wa-err {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 107, 122, 0.12);
+  border: 1px solid rgba(255, 107, 122, 0.28);
+  color: var(--rd-bad);
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.wa-err:empty { display: none; }
+
+.wa-info {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--rd-tint);
+  color: var(--rd-b300);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.wa-code-input {
+  width: 100%;
+  height: 56px;
+  text-align: center;
+  font-family: var(--rd-font-card) !important;
+  font-size: 26px !important;
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em !important;
+  font-variant-numeric: tabular-nums;
+  border-radius: 14px !important;
+  background: var(--rd-s2) !important;
+  border: 1px solid var(--rd-line-2) !important;
+  color: var(--rd-tx) !important;
+}
+
+.wa-code-input:focus {
+  border-color: var(--rd-b400) !important;
+  box-shadow: 0 0 0 3px var(--rd-tint) !important;
+}
+
+.wa-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--rd-tx3);
+  text-align: center;
+}
+
+.wa-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Блок «Аккаунт и уведомления» в Настройках */
+.wa-acc-card {
+  background: var(--rd-s1);
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r16);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.wa-acc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wa-acc-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.wa-acc-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rd-tx);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wa-acc-val {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--rd-tx2);
+  word-break: break-word;
+}
+
+.wa-acc-sep {
+  height: 1px;
+  background: var(--rd-line);
+}

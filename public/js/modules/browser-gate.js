@@ -1,6 +1,7 @@
 // ============================================================
-// ICE LOGIX: Browser Landing Gate Controller
-// Detects Telegram WebApp environment & redirects external web traffic
+// ICE LOGIX: Environment Detector (Telegram Mini App vs Web)
+// Открывает полноценный адаптивный сайт в браузере (is-web-mode)
+// и сохраняет нативное поведение внутри Telegram Mini App.
 // ============================================================
 
 (function () {
@@ -10,116 +11,85 @@
     try {
       const params = new URLSearchParams(window.location.search);
 
-      // 1. Developer & Local Preview Mode bypass
-      if (params.has('preview') || params.has('dev')) {
-        return true;
-      }
-      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-        return true;
+      // Явный форс веб-режима для тестирования (?web=1)
+      if (params.get('web') === '1') {
+        return false;
       }
 
-      // 2. Telegram WebApp Environment Checks
-      // When inside Telegram, initData is a non-empty signed string
+      // 1. Внутри Telegram всегда есть подписанный initData
       const tgInitData = window.Telegram?.WebApp?.initData;
       if (typeof tgInitData === 'string' && tgInitData.length > 0) {
         return true;
       }
 
-      // Check Telegram hash parameters (#tgWebAppData=... or #tgWebAppPlatform=...)
+      // 2. Хэш-параметры запуска Telegram WebApp
       const hash = window.location.hash || '';
       if (hash.includes('tgWebAppData=') || hash.includes('tgWebAppPlatform=')) {
         return true;
       }
 
-      // Check direct launch param from Telegram
+      // 3. Прямой startapp-параметр из Telegram
       if (params.has('tgWebAppStartParam')) {
         return true;
       }
 
-      // If Telegram.WebApp exists and platform is known (not unknown / web preview)
-      const platform = window.Telegram?.WebApp?.platform;
-      if (platform && platform !== 'unknown' && platform !== '') {
-        // Double check if initData exists or will exist
-        if (typeof tgInitData === 'string' && tgInitData.length > 0) {
-          return true;
-        }
-      }
-
       return false;
     } catch (e) {
-      console.warn('[ICE LOGIX Gate] Context check fallback:', e);
+      console.warn('[ICE LOGIX Env] Context check fallback:', e);
       return false;
     }
   }
 
   const isTelegram = isTelegramContext();
   window.isTelegramEnvironment = isTelegram;
+  window.isWebMode = !isTelegram;
 
   if (!isTelegram) {
-    // Flag document immediately to hide #app and show #browserLandingGate
-    document.documentElement.classList.add('is-browser-gate');
+    // Включаем полноценный адаптивный веб-режим (без заглушки is-browser-gate)
+    document.documentElement.classList.remove('is-browser-gate');
+    document.documentElement.classList.add('is-web-mode');
+
+    const applyBodyWebClass = function () {
+      if (document.body) {
+        document.body.classList.remove('is-browser-gate', 'tg-native-back');
+        document.body.classList.add('is-web-mode');
+      }
+      // На сайте сразу переходим к интерфейсу без долгой мобильной заставки
+      if (typeof window.dismissSplashScreen === 'function') {
+        window.dismissSplashScreen(true);
+      }
+    };
+
     if (document.body) {
-      document.body.classList.add('is-browser-gate');
+      applyBodyWebClass();
     } else {
-      document.addEventListener('DOMContentLoaded', function () {
-        document.body.classList.add('is-browser-gate');
-      });
+      document.addEventListener('DOMContentLoaded', applyBodyWebClass);
     }
 
-    // Preserve any incoming deep-link or referral codes
-    const urlParams = new URLSearchParams(window.location.search);
-    let startParam = urlParams.get('start') || urlParams.get('startapp') || urlParams.get('ref') || '';
-    if (startParam && !startParam.startsWith('ref_') && !startParam.startsWith('order_')) {
-      startParam = 'ref_' + startParam;
-    }
-
-    const botUsername = 'icelogix_bot';
-    const tgWebUrl = startParam
-      ? `https://t.me/${botUsername}?start=${encodeURIComponent(startParam)}`
-      : `https://t.me/${botUsername}`;
-    const tgAppUrl = startParam
-      ? `tg://resolve?domain=${botUsername}&start=${encodeURIComponent(startParam)}`
-      : `tg://resolve?domain=${botUsername}`;
-
-    function setupGateUI() {
-      // 1. Hide Splash Screen smoothly
-      if (typeof window.dismissSplashScreen === 'function') window.dismissSplashScreen(true);
-
-      // 2. Configure Main CTA Button
-      const ctaBtn = document.getElementById('gateCtaBtn');
-      if (ctaBtn) {
-        ctaBtn.href = tgWebUrl;
-        ctaBtn.addEventListener('click', function (e) {
-          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-          if (isMobile) {
-            // Attempt protocol launch first, fall back to Web URL
-            window.location.href = tgAppUrl;
-            setTimeout(function () {
-              window.location.href = tgWebUrl;
-            }, 800);
-            e.preventDefault();
-          }
-        });
+    // Сохраняем входящие реферальные/диплинк-параметры для дальнейшей регистрации на сайте
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const refParam = urlParams.get('ref') || urlParams.get('start') || urlParams.get('startapp') || '';
+      if (refParam) {
+        sessionStorage.setItem('ice_start_param', refParam);
       }
+    } catch (_) {}
 
-      // 3. Configure Desktop Link
-      const desktopBtn = document.getElementById('gateDesktopBtn');
-      if (desktopBtn) {
-        desktopBtn.href = tgWebUrl;
+    // Безопасный фоллбек для Telegram.WebApp в обычном браузере
+    try {
+      window.Telegram = window.Telegram || {};
+      const existing = window.Telegram.WebApp || {};
+      if (!existing.openTelegramLink) {
+        existing.openTelegramLink = function (url) {
+          if (url) window.open(String(url), '_blank', 'noopener,noreferrer');
+        };
       }
-
-      // 4. Set QR Code source
-      const qrImg = document.getElementById('gateQrCodeImg');
-      if (qrImg) {
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(tgWebUrl)}&color=38bdf8&bgcolor=080d1a&margin=6`;
-        qrImg.src = qrUrl;
+      if (!existing.openLink) {
+        existing.openLink = function (url) {
+          if (url) window.open(String(url), '_blank', 'noopener,noreferrer');
+        };
       }
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', setupGateUI);
-    } else {
-      setupGateUI();
-    }
+      window.Telegram.WebApp = existing;
+    } catch (_) {}
   }
 })();

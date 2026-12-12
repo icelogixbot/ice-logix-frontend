@@ -534,14 +534,18 @@ async function renderSettingsPage(initialTab = 'account') {
     ? Promise.race([window.AppLock.status().catch(() => null), new Promise((r) => setTimeout(() => r(null), 5000))])
     : Promise.resolve(null);
   try {
-    const [authRes, profileRes] = await Promise.all([
+    const [authRes, profileRes, webAuthState] = await Promise.all([
       supabaseClient ? supabaseClient.auth.getUser() : Promise.resolve({ data: {} }),
       (supabaseClient && userId)
-        ? supabaseClient.from('users').select('notification_settings, settings, telegram_id, username, full_name, role, avatar_url, recovery_code_hash').eq('user_id', userId).maybeSingle()
-        : Promise.resolve({ data: null })
+        ? supabaseClient.from('users').select('notification_settings, settings, telegram_id, telegram_linked, username, full_name, role, avatar_url, recovery_code_hash, email, email_verified_at, email_bounced_at, phone, phone_verified_at, notify_channels').eq('user_id', userId).maybeSingle()
+        : Promise.resolve({ data: null }),
+      (window.WebAuth && typeof window.WebAuth.fetchState === 'function')
+        ? Promise.race([window.WebAuth.fetchState(true).catch(() => null), new Promise((r) => setTimeout(() => r(null), 4000))])
+        : Promise.resolve(null)
     ]);
     authUser = authRes?.data?.user || null;
     data = profileRes?.data || null;
+    window._stWebAuth = webAuthState || null;
     if (profileRes?.error) console.warn('settings: profile load failed:', profileRes.error.message);
   } catch (_) {}
 
@@ -558,14 +562,24 @@ async function renderSettingsPage(initialTab = 'account') {
 
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user || null;
   const meta = authUser?.user_metadata || {};
-  const tgId = data?.telegram_id || meta.telegram_id || tgUser?.id || null;
-  const rawNick = data?.username || tgUser?.username || meta.user_name || meta.username || '';
+  const wa = window._stWebAuth || null;
+  const tgId = wa?.telegram_id || data?.telegram_id || meta.telegram_id || tgUser?.id || null;
+  const tgLinked = Boolean(wa ? wa.telegram_linked : (tgId && data?.telegram_linked !== false));
+  const rawNick = wa?.telegram_username || data?.telegram_username || data?.username || tgUser?.username || meta.user_name || meta.username || '';
   const nick = rawNick ? (rawNick.startsWith('@') ? rawNick : '@' + rawNick) : '';
   const name = data?.full_name || meta.full_name || [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(' ') || nick || 'Без имени';
   const avatar = data?.avatar_url || meta.avatar_url || tgUser?.photo_url || '';
-  const email = authUser?.email || '';
-  const isTechEmail = !email || (email.startsWith('tg_') && email.endsWith('@icelogix.by'));
-  const emailConfirmed = !!authUser?.email_confirmed_at;
+  const rawEmail = wa?.email || data?.email || authUser?.email || '';
+  const isTechEmail = !rawEmail || (rawEmail.startsWith('tg_') && rawEmail.endsWith('@icelogix.by'));
+  const email = isTechEmail ? '' : rawEmail;
+  const emailBounced = Boolean(wa ? wa.email_bounced : data?.email_bounced_at);
+  const emailConfirmed = Boolean(wa ? wa.email_verified : (data?.email_verified_at && !emailBounced));
+  const phoneVal = wa?.phone || data?.phone || '';
+  const phoneVerified = Boolean(wa ? wa.phone_verified : (data?.phone_verified_at || (phoneVal && /^\+375\d{9}$/.test(phoneVal.replace(/[\s()-]/g, '')))));
+  const notifyCh = wa?.notify_channels || data?.notify_channels || { telegram: tgLinked, email: emailConfirmed };
+  const chTelegramOn = Boolean(notifyCh.telegram && tgLinked);
+  const chEmailOn = Boolean(notifyCh.email && emailConfirmed);
+  window._stEmailVal = email;
   const idText = tgId ? String(tgId) : (userId ? String(userId) : '');
   const role = data?.role;
   const roleText = (role === 'owner' || role === 'admin') ? 'Администратор' : role === 'partner' ? 'Партнёр' : 'Клиент';
@@ -619,6 +633,19 @@ async function renderSettingsPage(initialTab = 'account') {
       </div>` : ''}
     </div>
 
+    <p class="st-cap">Привязанные способы входа</p>
+    <div class="rd-card rd-list">
+      ${tgLinked
+        ? infoRow('send', 'Telegram', nick ? U.esc(nick) : 'ID ' + U.esc(String(tgId)), status('ok', 'Подключён'))
+        : row('linkTelegramAccountBtn', 'send', 'Привязать Telegram', 'Уведомления в бот и вход в Mini App', `<span class="st-end">${status('warn', 'Нет')}${chev}</span>`)}
+      ${row('linkEmailAccountBtn', 'mail', 'Основная почта',
+        email ? U.esc(email) : 'Укажите почту для чеков и статусов заказов',
+        `<span class="st-end">${emailBounced ? status('bad', 'Ошибка доставки') : emailConfirmed ? status('ok', 'Подтверждена') : status('warn', email ? 'Нужен код' : 'Нет')}${chev}</span>`)}
+      ${phoneVerified
+        ? infoRow('phone', 'Номер +375', U.esc(phoneVal), status('ok', 'Подтверждён'))
+        : row('verifyPhoneAccountBtn', 'phone', 'Подтвердить номер +375', 'Обязателен для оформления заказов', `<span class="st-end">${status('warn', 'Нет')}${chev}</span>`)}
+    </div>
+
     <p class="st-cap">Личное</p>
     <div class="rd-card rd-list">
       ${row('settingsMyDataBtn', 'idcard', 'Мои данные', 'Паспорт, получатели и размеры')}
@@ -637,13 +664,13 @@ async function renderSettingsPage(initialTab = 'account') {
   const securityHtml = `
     <p class="st-cap">Как вы входите</p>
     <div class="rd-card rd-list">
-      ${tgId
+      ${tgLinked
         ? infoRow('send', 'Telegram', nick ? U.esc(nick) : 'Аккаунт привязан', status('ok', 'Подключён'))
-        : infoRow('send', 'Telegram', 'Откройте приложение через бота ICE LOGIX, и Telegram привяжется сам', status('warn', 'Нет'))}
-      ${isTechEmail
-        ? row('linkEmailBtn', 'mail', 'Почта и пароль', 'Чтобы входить с компьютера или из браузера')
-        : infoRow('mail', 'Почта', U.esc(email), emailConfirmed ? status('ok', 'Подтверждена') : status('warn', 'Ждёт подтверждения'))}
-      ${isTechEmail ? '' : row('changePasswordBtn', 'lock', 'Сменить пароль', 'Для входа по почте')}
+        : row('linkTelegramSecBtn', 'send', 'Привязать Telegram', 'Уведомления в бот и быстрый вход', `<span class="st-end">${status('warn', 'Нет')}${chev}</span>`)}
+      ${!email
+        ? row('linkEmailBtn', 'mail', 'Основная почта', 'Подтвердите кодом с no-reply@icelogix.by', `<span class="st-end">${status('warn', 'Нет')}${chev}</span>`)
+        : row('linkEmailBtn', 'mail', 'Основная почта', U.esc(email), `<span class="st-end">${emailBounced ? status('bad', 'Не доходят') : emailConfirmed ? status('ok', 'Подтверждена') : status('warn', 'Нужен код')}${chev}</span>`)}
+      ${!email ? '' : row('changePasswordBtn', 'lock', 'Сменить пароль', 'Для входа по почте')}
     </div>
 
     <p class="st-cap">Вход в приложение</p>
@@ -673,7 +700,13 @@ async function renderSettingsPage(initialTab = 'account') {
       ${row('allowBotWriteBtn', 'send', 'Разрешите боту писать вам', 'Без этого сообщения в Telegram могут не дойти')}
     </div>` : ''}
 
-    <p class="st-cap">Сообщения от бота в Telegram</p>
+    <p class="st-cap">Каналы уведомлений</p>
+    <div class="rd-card rd-list">
+      ${switchRow('notifyChannelTelegram', 'send', 'Telegram-бот', tgLinked ? 'Статусы заказов и фото со склада в @icelogix_bot' : 'Сначала привяжите Telegram в разделе «Аккаунт»', chTelegramOn)}
+      ${switchRow('notifyChannelEmail', 'mail', 'Основная почта', emailConfirmed ? 'Письма на ' + U.esc(email) : 'Сначала подтвердите основную почту кодом', chEmailOn)}
+    </div>
+
+    <p class="st-cap">Типы сообщений</p>
     <div class="rd-card rd-list">
       ${infoRow('truck', 'Статусы заказов', 'Выкуп, склад в Китае, доставка', '<span class="st-end">Всегда</span>')}
       ${switchRow('notifyNews', 'bell', 'Новости сервиса', 'Новые возможности, тарифы, график работы', notif.news)}
@@ -824,6 +857,59 @@ function attachSettingsPageHandlers(initialTab = 'account') {
 
   tap('settingsMyDataBtn', () => { if (typeof switchTab === 'function') switchTab('kyc'); });
 
+  const openLinkTg = () => {
+    if (window.WebAuth && typeof window.WebAuth.openLinkTelegramModal === 'function') {
+      window.WebAuth.openLinkTelegramModal({ onLinked: () => rerender(window._settingsInitialTab || 'account') });
+    }
+  };
+  const openLinkMail = () => {
+    if (window.WebAuth && typeof window.WebAuth.openEmailVerifyModal === 'function') {
+      window.WebAuth.openEmailVerifyModal({
+        email: window._stEmailVal || '',
+        purpose: 'link_email',
+        mandatory: false,
+        onVerified: () => rerender(window._settingsInitialTab || 'account')
+      });
+    }
+  };
+  tap('linkTelegramAccountBtn', openLinkTg);
+  tap('linkTelegramSecBtn', openLinkTg);
+  tap('linkEmailAccountBtn', openLinkMail);
+  tap('verifyPhoneAccountBtn', () => {
+    if (window.PhoneGate && typeof window.PhoneGate.openWebGate === 'function') {
+      window.PhoneGate.openWebGate({
+        allowClose: true,
+        smsAvailable: !!(window._stWebAuth && window._stWebAuth.sms_available),
+        onDone: () => rerender('account')
+      });
+    }
+  });
+
+  // Каналы уведомлений (Telegram / Почта)
+  const chTgEl = document.getElementById('notifyChannelTelegram');
+  const chMailEl = document.getElementById('notifyChannelEmail');
+  async function syncNotifyChannels(changedEl) {
+    if (!window.WebAuth || typeof window.WebAuth.callApi !== 'function') return;
+    const wantTg = chTgEl ? !!chTgEl.checked : false;
+    const wantMail = chMailEl ? !!chMailEl.checked : false;
+    try {
+      const res = await window.WebAuth.callApi('update-notify-channels', { telegram: wantTg, email: wantMail });
+      if (!res.ok) {
+        if (changedEl) changedEl.checked = !changedEl.checked;
+        U.toast(res.error || 'Не удалось обновить канал уведомлений', 'bad');
+        return;
+      }
+      if (window._stWebAuth) window._stWebAuth.notify_channels = res.notify_channels;
+      U.toast('Каналы уведомлений сохранены');
+      haptic('success');
+    } catch (e) {
+      if (changedEl) changedEl.checked = !changedEl.checked;
+      U.toast(e.message || 'Ошибка сохранения', 'bad');
+    }
+  }
+  if (chTgEl) chTgEl.onchange = () => syncNotifyChannels(chTgEl);
+  if (chMailEl) chMailEl.onchange = () => syncNotifyChannels(chMailEl);
+
   tap('logoutOthersBtn', async () => {
     const ok = await window.tgUtil.confirm('Выйти на всех других устройствах? Здесь вы останетесь в аккаунте.');
     if (!ok || !supabaseClient) return;
@@ -843,6 +929,15 @@ function attachSettingsPageHandlers(initialTab = 'account') {
 
   // Защита
   tap('linkEmailBtn', async () => {
+    if (window.WebAuth && typeof window.WebAuth.openEmailVerifyModal === 'function') {
+      window.WebAuth.openEmailVerifyModal({
+        email: window._stEmailVal || '',
+        purpose: 'link_email',
+        mandatory: false,
+        onVerified: () => rerender('security')
+      });
+      return;
+    }
     const v = await U.ask({
       title: 'Почта и пароль',
       text: 'Чтобы входить в ICE LOGIX с компьютера или из браузера. На почту придёт письмо со ссылкой для подтверждения.',
@@ -1243,6 +1338,10 @@ async function handleAuthSuccess(overlay) {
 }
 
 function showAuthPage() {
+  if (window.WebAuth && typeof window.WebAuth.openAuthModal === 'function') {
+    window.WebAuth.openAuthModal();
+    return;
+  }
   const overlay = document.createElement('div');
   overlay.id = 'authPageOverlay';
   overlay.className = 'fixed inset-0 z-[200] flex flex-col items-center justify-center p-4 overflow-y-auto backdrop-blur-md';

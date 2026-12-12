@@ -2253,12 +2253,24 @@ window.refreshLiveTab = async function () {
         try { if (!/^(https?|tg):$/i.test(new URL(String(url), location.href).protocol)) return; } catch (_) { return; }
         try {
           const w = this._tg;
-          if (w?.openLink) {
+          if (window.isTelegramEnvironment && w?.openLink) {
             w.openLink(url);
             return;
           }
         } catch (_) {}
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
+      },
+      openTelegramLink(url) {
+        if (!url) return;
+        try { if (!/^(https?|tg):$/i.test(new URL(String(url), location.href).protocol)) return; } catch (_) { return; }
+        try {
+          const w = this._tg;
+          if (window.isTelegramEnvironment && w?.openTelegramLink) {
+            w.openTelegramLink(url);
+            return;
+          }
+        } catch (_) {}
+        window.open(url, '_blank', 'noopener,noreferrer');
       },
     };
     window.tgUtil = tgUtil;
@@ -2568,11 +2580,7 @@ let adminOrdersTotalPages = 1;
     }
 
     async function init() {
-      if (window.isTelegramEnvironment === false) {
-        console.log('[ICE LOGIX] Browser Landing Gate active. Mini App core stopped.');
-        return;
-      }
-      console.log("=== ICE LOGIX VERSION: 2026.05.24.02 ===");
+      console.log("=== ICE LOGIX VERSION: 2026.12.12.web ===");
       try {
         // Fast restore cached user balance and avatar IMMEDIATELY for 0ms rendering
         try {
@@ -2612,8 +2620,8 @@ let adminOrdersTotalPages = 1;
           try { if (tg.isVersionAtLeast?.('7.7')) tg.disableVerticalSwipes(); } catch {}
           // Шапка, фон и нижняя панель Telegram в цвет фона приложения: чёрный или светлый по теме
           if (typeof window.syncThemeChrome === 'function') window.syncThemeChrome();
-          // Mark <body> so CSS hides duplicate in-page back buttons when native BackButton is available.
-          if (tg?.BackButton) document.body.classList.add('tg-native-back');
+          // Mark <body> so CSS hides duplicate in-page back buttons only inside native Telegram Mini App.
+          if (window.isTelegramEnvironment && tg?.BackButton) document.body.classList.add('tg-native-back');
           const user = tg.initDataUnsafe?.user;
           if (user) {
             if (!userName || userName === 'Гость') userName = user.first_name || user.username || 'Гость';
@@ -2677,13 +2685,29 @@ let adminOrdersTotalPages = 1;
             if (activeSession) {
                 let uId = null;
                 try {
-                    const { data: profile } = await supabaseClient.from('users').select('user_id').eq('auth_id', activeSession.user.id).single();
+                    // RLS users_read использует app_uid() с поддержкой user_auth_links (Telegram + Email/Google)
+                    const { data: profile } = await supabaseClient.from('users').select('user_id').limit(1).maybeSingle();
                     if (profile) uId = profile.user_id;
                 } catch (err) {
-                    console.warn('Profile not found in users table for auth_id:', activeSession.user.id);
+                    console.warn('Profile lookup failed via app_uid():', err);
+                }
+                if (!uId) {
+                    try {
+                        const { data: profileByAuth } = await supabaseClient.from('users').select('user_id').eq('auth_id', activeSession.user.id).maybeSingle();
+                        if (profileByAuth) uId = profileByAuth.user_id;
+                    } catch (_) {}
                 }
                 userId = uId || activeSession.user.id;
                 isRegistered = true;
+                window.isRegistered = true;
+            } else {
+                // Нет активной сессии — сбрасываем устаревший кэш, чтобы гость видел кнопку «Войти»
+                if (window.isWebMode) {
+                    isRegistered = false;
+                    window.isRegistered = false;
+                    userId = null;
+                    try { localStorage.removeItem('ice_cached_user'); } catch (_) {}
+                }
             }
           } catch (err) {
             console.error('Authentication Flow Error:', err);
@@ -2763,7 +2787,7 @@ let adminOrdersTotalPages = 1;
             animateClick(globalSearchBtn);
             switchTab('search');
           };
-          const targetDisp = isRegistered ? '' : 'none';
+          const targetDisp = (isRegistered || window.isWebMode) ? '' : 'none';
           if (globalSearchBtn.style.display !== targetDisp) globalSearchBtn.style.display = targetDisp;
         }
         const settingsBtn = document.getElementById('settingsBtn');
@@ -2788,35 +2812,26 @@ let adminOrdersTotalPages = 1;
         const loginBtn = document.getElementById('loginBtn');
         const headerRight = document.querySelector('.header-right');
         if (loginBtn) {
-          loginBtn.onclick = () => showAuthPage();
+          loginBtn.onclick = () => {
+            if (window.WebAuth && typeof window.WebAuth.openAuthModal === 'function') {
+              window.WebAuth.openAuthModal();
+            } else if (typeof showAuthPage === 'function') {
+              showAuthPage();
+            }
+          };
           if (!isRegistered) {
             if (headerRight) {
-              headerRight.style.flex = '0 0 50%';
-              headerRight.style.justifyContent = 'flex-end';
+              headerRight.style.flex = '';
+              headerRight.style.justifyContent = '';
             }
             loginBtn.style.display = 'inline-flex';
-            loginBtn.style.width = '100%';
-            loginBtn.style.justifyContent = 'center';
-            loginBtn.style.alignItems = 'center';
-            loginBtn.style.gap = '6px';
-            loginBtn.style.padding = '8px 16px';
-            loginBtn.style.fontSize = '13px';
-            loginBtn.style.fontWeight = '700';
-            loginBtn.style.borderRadius = '14px';
-            loginBtn.style.background = 'linear-gradient(135deg, rgba(77, 163, 255,0.2), rgba(77, 163, 255,0.15))';
-            loginBtn.style.border = '1px solid rgba(77, 163, 255,0.4)';
-            loginBtn.style.color = '#4DA3FF';
-            loginBtn.style.whiteSpace = 'nowrap';
-            loginBtn.style.boxShadow = '0 2px 12px rgba(77, 163, 255,0.25)';
-            loginBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>Войти/Зарегистрироваться';
+            loginBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span>Войти</span>';
           } else {
             if (headerRight) {
               headerRight.style.flex = '';
               headerRight.style.justifyContent = '';
             }
             loginBtn.style.display = 'none';
-            loginBtn.style.width = '';
-            loginBtn.style.justifyContent = '';
           }
         }
 
@@ -3457,6 +3472,25 @@ let adminOrdersTotalPages = 1;
     }
 
     function switchTab(tabName, subScreen = null) {
+      // Гостевой режим на сайте: витрина и калькулятор открыты, личные разделы просят войти
+      const AUTH_REQUIRED_TABS = [
+        'profile', 'cart', 'wishlist', 'neworder', 'finances', 'wallet', 'topup',
+        'history', 'notifications', 'settings', 'legitcheck', 'dropshipper',
+        'referral', 'reftree', 'bonus_shop', 'kyc'
+      ];
+      if (window.isWebMode && !isRegistered && (AUTH_REQUIRED_TABS.includes(tabName) || subScreen === 'myOrders')) {
+        if (window.WebAuth && typeof window.WebAuth.requireAuth === 'function') {
+          window.WebAuth.requireAuth({
+            reason: tabName === 'neworder'
+              ? 'Войдите, чтобы оформить заказ и отслеживать доставку.'
+              : tabName === 'cart'
+                ? 'Войдите, чтобы сохранять товары в корзине и оформлять заказы.'
+                : 'Войдите в аккаунт ICE LOGIX, чтобы открыть этот раздел.',
+            onSuccess: () => switchTab(tabName, subScreen),
+          });
+          return;
+        }
+      }
       tgUtil.hideMainButton();
       if (tabName !== 'neworder' && tabName !== 'new-order') {
         window.tempOrder = null;
