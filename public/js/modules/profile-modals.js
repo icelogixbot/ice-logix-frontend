@@ -1335,10 +1335,6 @@ async function showPersonalDataForm() {
       tgUtil.alert('Пожалуйста, укажите ФИО');
       return;
     }
-    if (!phoneVal) {
-      tgUtil.alert('Пожалуйста, укажите номер телефона');
-      return;
-    }
 
     // If passport data is partially filled, require full fill
     const isPassportFilled = passportSeries || passportIssueDate || passportIssuedBy || passportIdNumber || passportAddress;
@@ -1372,7 +1368,6 @@ async function showPersonalDataForm() {
 
       const { error } = await supabaseClient.from('users').update({
         full_name: fullNameVal,
-        phone: phoneVal,
         encrypted_passport: encrypted,
         passport_data: null, // clear plain legacy field
         settings: updatedSettings
@@ -1487,6 +1482,23 @@ function showMeasurementsForm() {
   };
 }
 
+let _pdfMakeReadyPromise = null;
+function _ensurePdfMake() {
+  if (typeof window.pdfMake !== 'undefined' && window.pdfMake.vfs) return Promise.resolve();
+  if (_pdfMakeReadyPromise) return _pdfMakeReadyPromise;
+  const load = (src) => new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = res;
+    s.onerror = () => rej(new Error('Не удалось загрузить ' + src));
+    document.head.appendChild(s);
+  });
+  _pdfMakeReadyPromise = load('/vendor/pdfmake.min.js')
+    .then(() => load('/vendor/vfs_fonts.js'))
+    .catch((err) => { _pdfMakeReadyPromise = null; throw err; });
+  return _pdfMakeReadyPromise;
+}
+
 async function downloadCustomsInvoice(orderId) {
   try {
     const { data: order, error } = await supabaseClient.from('orders').select('*').eq('id', orderId).single();
@@ -1530,6 +1542,7 @@ async function downloadCustomsInvoice(orderId) {
       ],
       styles: { header: { fontSize: 18, bold: true } }
     };
+    await _ensurePdfMake();
     pdfMake.createPdf(docDefinition).download(`Invoice_${order.id.slice(0,8)}.pdf`);
   } catch (err) {
     alert('Ошибка генерации PDF: ' + err.message);
