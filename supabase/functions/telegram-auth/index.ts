@@ -7,9 +7,44 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const bufA = enc.encode(a);
+  const bufB = enc.encode(b);
+  const maxLen = Math.max(bufA.length, bufB.length);
+  if (maxLen === 0) return true;
+  let diff = bufA.length ^ bufB.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (bufA[i % (bufA.length || 1)] ?? 0) ^ (bufB[i % (bufB.length || 1)] ?? 0);
+  }
+  return diff === 0 && bufA.length === bufB.length;
+}
+
+function randomSixDigits(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < bytes.length && out.length < 6; i++) {
+    if (bytes[i] < 250) out += String(bytes[i] % 10);
+  }
+  while (out.length < 6) {
+    const b = new Uint8Array(1);
+    crypto.getRandomValues(b);
+    if (b[0] < 250) out += String(b[0] % 10);
+  }
+  return out;
+}
+
 async function verifyTelegramWebAppData(initData: string, botToken: string): Promise<any> {
   const urlParams = new URLSearchParams(initData);
   const hash = urlParams.get('hash');
+  if (!hash) return null;
+  const authDate = Number(urlParams.get('auth_date'));
+  const nowSec = Math.floor(Date.now() / 1000);
+  // Допускаем до 7 дней для долго открытых Mini App на iOS, но запрещаем бессрочный replay
+  if (urlParams.has('auth_date') && (!Number.isFinite(authDate) || authDate < nowSec - 7 * 86400 || authDate > nowSec + 300)) {
+    return null;
+  }
   urlParams.delete('hash');
   
   const keys = Array.from(urlParams.keys()).sort();
@@ -37,15 +72,27 @@ async function verifyTelegramWebAppData(initData: string, botToken: string): Pro
   
   const hashHex = Array.from(new Uint8Array(signature)).map(b => b.toString(16).padStart(2, '0')).join('');
   
-  if (hashHex === hash) {
-    return JSON.parse(urlParams.get('user') || '{}');
+  if (constantTimeEqual(hashHex, hash.toLowerCase())) {
+    try {
+      const parsed = JSON.parse(urlParams.get('user') || 'null');
+      return parsed && Number.isSafeInteger(Number(parsed.id)) ? parsed : null;
+    } catch {
+      return null;
+    }
   }
   return null;
 }
 
 async function verifyTelegramWidgetData(widgetData: any, botToken: string): Promise<any> {
+  if (!widgetData || typeof widgetData !== 'object') return null;
   const { hash, ...data } = widgetData;
-  const keys = Object.keys(data).sort();
+  if (typeof hash !== 'string' || !hash) return null;
+  const authDate = Number(data.auth_date);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(authDate) || authDate < nowSec - 86400 || authDate > nowSec + 300) {
+    return null;
+  }
+  const keys = Object.keys(data).filter(k => data[k] !== undefined && data[k] !== null).sort();
   const dataCheckString = keys.map(k => `${k}=${data[k]}`).join('\n');
   
   const secretKeyHash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(botToken));
@@ -60,10 +107,29 @@ async function verifyTelegramWidgetData(widgetData: any, botToken: string): Prom
   const signature = await crypto.subtle.sign("HMAC", secretKey, new TextEncoder().encode(dataCheckString));
   const hashHex = Array.from(new Uint8Array(signature)).map(b => b.toString(16).padStart(2, '0')).join('');
   
-  if (hashHex === hash) {
+  if (constantTimeEqual(hashHex, hash.toLowerCase())) {
     return data;
   }
   return null;
+}
+
+async function resolvePublicUser(admin: any, authId: string, selectCols = 'user_id, auth_id, telegram_id, email, settings') {
+  const { data: link } = await admin.from('user_auth_links')
+    .select('user_id')
+    .eq('auth_id', authId)
+    .maybeSingle();
+  if (link?.user_id) {
+    const { data: linkedProfile } = await admin.from('users')
+      .select(selectCols)
+      .eq('user_id', link.user_id)
+      .maybeSingle();
+    if (linkedProfile) return linkedProfile;
+  }
+  const { data: directProfile } = await admin.from('users')
+    .select(selectCols)
+    .eq('auth_id', authId)
+    .maybeSingle();
+  return directProfile || null;
 }
 
 serve(async (req) => {
@@ -82,43 +148,32 @@ serve(async (req) => {
 
     // --- Action: send-delete-otp ---
     if (action === 'send-delete-otp') {
-      const authHeader = req.headers.get('Authorization');
-      if (!authHeader) throw new Error("Missing Authorization header");
-      const token = authHeader.replace('Bearer ', '');
+      const authHeader = req.headers.get('Authorization') || '';
+      if (!/^Bearer\s+/i.test(authHeader)) throw new Error("Missing Authorization header");
+      const token = authHeader.replace(/^Bearer\s+/i, '').trim();
       const { data: { user }, error: userError } = await adminSupabase.auth.getUser(token);
       if (userError || !user) throw new Error("Invalid JWT token: " + (userError?.message || "User not found"));
 
-      // Query public user profile (resilient lookup)
-      let { data: profile } = await adminSupabase.from('users')
-        .select('user_id, telegram_id, settings')
-        .or(`auth_id.eq.${user.id},user_id.eq.${user.id}`)
-        .maybeSingle();
+      // Query public user profile via user_auth_links or direct auth_id
+      const profile = await resolvePublicUser(adminSupabase, user.id, 'user_id, auth_id, telegram_id, settings');
 
-      const telegramId = user.user_metadata?.telegram_id || profile?.telegram_id;
+      const telegramId = profile?.telegram_id;
       if (!telegramId) throw new Error("Telegram account is not linked to this user");
 
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
-
-      const settings = profile?.settings || {};
-      settings.delete_otp = { code, expires_at: expiresAt };
-
-      if (profile) {
-        const { error: updateErr } = await adminSupabase.from('users')
-          .update({ settings })
-          .eq('user_id', profile.user_id);
-        if (updateErr) throw new Error("Failed to save verification code: " + updateErr.message);
-      } else {
-        // Auto-create user profile row if missing so we can store settings
-        const { error: insertErr } = await adminSupabase.from('users').insert({
-          user_id: user.id,
-          auth_id: user.id,
-          telegram_id: telegramId,
-          role: 'user',
-          settings: settings
-        });
-        if (insertErr) throw new Error("Failed to create user profile row: " + insertErr.message);
+      const settings = { ...(profile?.settings || {}) };
+      const prevOtp = settings.delete_otp;
+      if (prevOtp?.sent_at && Date.now() - Number(prevOtp.sent_at) < 60_000) {
+        throw new Error("Подождите минуту перед повторной отправкой кода");
       }
+
+      const code = randomSixDigits();
+      const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
+      settings.delete_otp = { code, expires_at: expiresAt, sent_at: Date.now(), attempts: 0 };
+
+      const { error: updateErr } = await adminSupabase.from('users')
+        .update({ settings })
+        .eq('user_id', profile.user_id);
+      if (updateErr) throw new Error("Failed to save verification code: " + updateErr.message);
 
       const tgUrl = `https://api.telegram.org/bot${botToken}/sendMessage`;
       const text = `⚠️ Код для подтверждения удаления вашего аккаунта ICE LOGIX: ${code}\n\nЕсли вы не запрашивали этот код, просто проигнорируйте это сообщение. Код действителен в течение 5 минут.`;
@@ -130,8 +185,8 @@ serve(async (req) => {
           text: text
         })
       });
-      const tgData = await tgRes.json();
-      if (!tgData.ok) {
+      const tgData = await tgRes.json().catch(() => ({ ok: false, description: `HTTP ${tgRes.status}` }));
+      if (!tgRes.ok || !tgData.ok) {
         throw new Error("Не удалось отправить сообщение в Telegram: " + (tgData.description || "ошибка бота"));
       }
 
@@ -142,31 +197,55 @@ serve(async (req) => {
 
     // --- Action: delete-account ---
     if (action === 'delete-account') {
-      const authHeader = req.headers.get('Authorization');
-      if (!authHeader) throw new Error("Missing Authorization header");
-      const token = authHeader.replace('Bearer ', '');
+      const authHeader = req.headers.get('Authorization') || '';
+      if (!/^Bearer\s+/i.test(authHeader)) throw new Error("Missing Authorization header");
+      const token = authHeader.replace(/^Bearer\s+/i, '').trim();
       const { data: { user }, error: userError } = await adminSupabase.auth.getUser(token);
       if (userError || !user) throw new Error("Invalid JWT token: " + (userError?.message || "User not found"));
 
-      // Query public user profile
-      const { data: profile } = await adminSupabase.from('users')
-        .select('user_id, settings')
-        .or(`auth_id.eq.${user.id},user_id.eq.${user.id}`)
-        .maybeSingle();
+      // Query public user profile via user_auth_links or direct auth_id
+      const profile = await resolvePublicUser(adminSupabase, user.id, 'user_id, auth_id, telegram_id, settings');
 
       const isTelegramUser = user.email?.startsWith('tg_') && user.email?.endsWith('@icelogix.by');
-      if (isTelegramUser) {
+      const useOtp = Boolean(isTelegramUser || (otpCode && profile?.telegram_id));
+      if (useOtp) {
         if (!otpCode) throw new Error("Требуется код подтверждения из Telegram");
         const deleteOtp = profile?.settings?.delete_otp;
-        if (!deleteOtp || deleteOtp.code !== otpCode || Date.now() > deleteOtp.expires_at) {
+        const attempts = Number(deleteOtp?.attempts || 0);
+        if (!deleteOtp || Date.now() > Number(deleteOtp.expires_at) || attempts >= 5) {
+          throw new Error("Код истёк или превышено число попыток");
+        }
+        if (!constantTimeEqual(String(deleteOtp.code), String(otpCode))) {
+          const nextSettings = { ...(profile?.settings || {}) };
+          if (attempts + 1 >= 5) {
+            delete nextSettings.delete_otp;
+          } else {
+            nextSettings.delete_otp = { ...deleteOtp, attempts: attempts + 1 };
+          }
+          if (profile) {
+            await adminSupabase.from('users').update({ settings: nextSettings }).eq('user_id', profile.user_id);
+          }
           throw new Error("Неверный или истекший код подтверждения");
         }
       } else {
+        if (!user.email) throw new Error("Для этого аккаунта требуется подтверждение через Telegram");
         if (!password) throw new Error("Требуется ввести пароль для подтверждения");
         const authClient = createClient(supabaseUrl, sbPublishableKey() || supabaseServiceKey);
-        const signInRes = await authClient.auth.signInWithPassword({ email: user.email!, password });
+        const signInRes = await authClient.auth.signInWithPassword({ email: user.email, password });
         if (signInRes.error) {
           throw new Error("Неверный пароль. Подтверждение отклонено.");
+        }
+      }
+
+      // Собираем все связанные auth_id до удаления профиля
+      const linkedAuthIds = new Set<string>([user.id]);
+      if (profile?.auth_id) linkedAuthIds.add(profile.auth_id);
+      if (profile?.user_id) {
+        const { data: extraLinks } = await adminSupabase.from('user_auth_links')
+          .select('auth_id')
+          .eq('user_id', profile.user_id);
+        for (const l of extraLinks || []) {
+          if (l.auth_id) linkedAuthIds.add(l.auth_id);
         }
       }
 
@@ -180,22 +259,30 @@ serve(async (req) => {
           'user_notifications',
           'recipients',
           'reviews',
-          'orders'
+          'orders',
+          'user_auth_links',
+          'email_verifications',
+          'phone_link_tokens',
+          'account_link_tokens'
         ];
         for (const table of tables) {
-          try {
-            await adminSupabase.from(table).delete().eq('user_id', publicUserId);
-          } catch (e: any) {
-            console.error(`Error deleting from table ${table}:`, e.message || e);
+          const { error: tblErr } = await adminSupabase.from(table).delete().eq('user_id', publicUserId);
+          if (tblErr) {
+            console.error(`Error deleting from table ${table}:`, tblErr.message);
           }
         }
         // Delete user profile
-        await adminSupabase.from('users').delete().eq('user_id', publicUserId);
+        const { error: delProfileErr } = await adminSupabase.from('users').delete().eq('user_id', publicUserId);
+        if (delProfileErr) throw new Error("Failed to delete user profile: " + delProfileErr.message);
       }
 
-      // Delete auth user (always, even if public profile was missing)
-      const { error: deleteErr } = await adminSupabase.auth.admin.deleteUser(user.id);
-      if (deleteErr) throw deleteErr;
+      // Delete all linked auth users
+      for (const aid of linkedAuthIds) {
+        const { error: deleteErr } = await adminSupabase.auth.admin.deleteUser(aid);
+        if (deleteErr && !String(deleteErr.message || '').toLowerCase().includes('not found')) {
+          throw deleteErr;
+        }
+      }
 
       return new Response(JSON.stringify({ ok: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -242,64 +329,27 @@ serve(async (req) => {
     }
 
     if (sessionRes.error) {
-      // User doesn't exist in Auth, create via Admin API
+      // User doesn't exist in Auth, create via Admin API (with race-condition retry on duplicate email)
       const signUpRes = await adminSupabase.auth.admin.createUser({
         email,
         password: passwordRaw,
         email_confirm: true,
         user_metadata: { telegram_id: user.id, full_name: user.first_name }
       });
-      if (signUpRes.error) throw signUpRes.error;
+      if (signUpRes.error && !String(signUpRes.error.message || '').toLowerCase().includes('already')) {
+        throw signUpRes.error;
+      }
       
       // Retry sign in
       sessionRes = await authClient.auth.signInWithPassword({ email, password: passwordRaw });
       if (sessionRes.error) throw sessionRes.error;
       
       const newAuthId = sessionRes.data.user?.id;
-      
-      // ================== ACCOUNT MERGE LOGIC ==================
-      // Check if the user already existed in `users` table via old `telegram_id` or `user_id`
-      const { data: oldUser } = await adminSupabase.from('users')
-        .select('*')
-        .or(`user_id.eq.${user.id},telegram_id.eq.${user.id}`)
-        .maybeSingle();
-        
-      if (oldUser) {
-        // If old user exists, we attach the new auth_id to their existing profile
-        await adminSupabase.from('users')
-          .update({ auth_id: newAuthId, telegram_id: user.id })
-          .eq('user_id', oldUser.user_id);
-          
-        // And delete the dummy profile that the `handle_new_user` trigger just created!
-        await adminSupabase.from('users')
-          .delete()
-          .eq('auth_id', newAuthId)
-          .neq('user_id', oldUser.user_id);
-      } else {
-        // Just update the newly created profile with telegram_id and explicit user_id
-        await adminSupabase.from('users')
-          .update({ telegram_id: user.id, user_id: user.id })
-          .eq('auth_id', newAuthId);
-      }
+      await syncTelegramProfileLink(adminSupabase, Number(user.id), newAuthId, user);
     } else {
-      // They already existed in Auth. Just ensure their profile is up-to-date.
+      // They already existed in Auth. Ensure user_auth_links / users mapping is intact without overwriting email/google auth_id.
       const newAuthId = sessionRes.data.user?.id;
-      // Also ensure we map them correctly in case of partial merge failure earlier
-      const { data: oldUser } = await adminSupabase.from('users')
-        .select('*')
-        .or(`user_id.eq.${user.id},telegram_id.eq.${user.id}`)
-        .maybeSingle();
-        
-      if (oldUser && (!oldUser.auth_id || oldUser.auth_id !== newAuthId)) {
-        await adminSupabase.from('users')
-          .update({ auth_id: newAuthId, telegram_id: user.id })
-          .eq('user_id', oldUser.user_id);
-          
-        await adminSupabase.from('users')
-          .delete()
-          .eq('auth_id', newAuthId)
-          .neq('user_id', oldUser.user_id);
-      }
+      await syncTelegramProfileLink(adminSupabase, Number(user.id), newAuthId, user);
     }
     
     return new Response(JSON.stringify({ ok: true, session: sessionRes.data.session }), {
@@ -322,17 +372,99 @@ async function tgAuthPassword(tgId: number): Promise<string> {
   return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
-// id учётки в Auth по Telegram id: сначала через профиль, иначе перебором списка (пользователей немного)
-async function findAuthUserId(admin: any, tgId: number, email: string): Promise<string | null> {
-  const { data: profile } = await admin.from("users")
-    .select("auth_id")
-    .or(`user_id.eq.${tgId},telegram_id.eq.${tgId}`)
-    .not("auth_id", "is", null)
+// Безопасная синхронизация Telegram-сессии с public.users и user_auth_links:
+// если профиль уже привязан к Email/Google (oldUser.auth_id !== newAuthId), НЕ перезатираем auth_id,
+// а добавляем вторую связь в user_auth_links, чтобы оба способа входа открывали один аккаунт.
+async function syncTelegramProfileLink(admin: any, tgId: number, newAuthId: string | undefined, tgUser: any) {
+  if (!newAuthId || !Number.isFinite(tgId)) return;
+
+  // Ищем строго по telegram_id; legacy fallback по user_id только если telegram_id и auth_id ещё пусты (защита от IDOR-коллизии)
+  let { data: oldUser } = await admin.from('users')
+    .select('user_id, auth_id, telegram_id, telegram_linked, telegram_username, full_name')
+    .eq('telegram_id', tgId)
     .limit(1)
     .maybeSingle();
-  if (profile?.auth_id) {
-    const { data } = await admin.auth.admin.getUserById(profile.auth_id);
-    if (data?.user?.email === email) return data.user.id;
+
+  if (!oldUser) {
+    const { data: legacy } = await admin.from('users')
+      .select('user_id, auth_id, telegram_id, telegram_linked, telegram_username, full_name')
+      .eq('user_id', tgId)
+      .is('telegram_id', null)
+      .is('auth_id', null)
+      .limit(1)
+      .maybeSingle();
+    oldUser = legacy;
+  }
+
+  if (oldUser) {
+    const patch: Record<string, unknown> = {
+      telegram_id: tgId,
+      telegram_linked: true,
+    };
+    if (tgUser?.username && !oldUser.telegram_username) {
+      patch.telegram_username = tgUser.username;
+    }
+
+    if (!oldUser.auth_id || oldUser.auth_id === newAuthId) {
+      patch.auth_id = newAuthId;
+      const { error: uErr } = await admin.from('users').update(patch).eq('user_id', oldUser.user_id);
+      if (uErr) throw new Error("Failed to sync user profile: " + uErr.message);
+    } else {
+      // Профиль привязан к Email/Google auth_id — сохраняем его, а Telegram кладём в user_auth_links
+      const { error: lErr } = await admin.from('user_auth_links').upsert(
+        { auth_id: newAuthId, user_id: oldUser.user_id, provider: 'telegram' },
+        { onConflict: 'auth_id' }
+      );
+      if (lErr) throw new Error("Failed to link Telegram auth: " + lErr.message);
+      const { error: uErr } = await admin.from('users').update(patch).eq('user_id', oldUser.user_id);
+      if (uErr) throw new Error("Failed to update Telegram fields: " + uErr.message);
+    }
+
+    // Удаляем пустой профиль-дубликат, если триггер создал его для newAuthId (без заказов и баланса)
+    const { data: dummy } = await admin.from('users')
+      .select('user_id, orders_count, ices_balance')
+      .eq('auth_id', newAuthId)
+      .neq('user_id', oldUser.user_id)
+      .maybeSingle();
+    if (dummy && !dummy.orders_count && !dummy.ices_balance) {
+      await admin.from('users').delete().eq('user_id', dummy.user_id);
+    }
+    return;
+  }
+
+  // Профиль создан впервые триггером handle_new_user — убеждаемся, что telegram_id заполнен
+  const { data: own } = await admin.from('users')
+    .select('user_id')
+    .eq('auth_id', newAuthId)
+    .maybeSingle();
+  if (own) {
+    const { error: uErr } = await admin.from('users')
+      .update({ telegram_id: tgId, telegram_linked: true })
+      .eq('user_id', own.user_id);
+    if (uErr) throw new Error("Failed to initialize Telegram fields: " + uErr.message);
+  }
+}
+
+// id учётки в Auth по Telegram id: сначала через user_auth_links и профиль, иначе перебором списка
+async function findAuthUserId(admin: any, tgId: number, email: string): Promise<string | null> {
+  const { data: profile } = await admin.from("users")
+    .select("user_id, auth_id")
+    .or(`user_id.eq.${tgId},telegram_id.eq.${tgId}`)
+    .limit(1)
+    .maybeSingle();
+  if (profile?.user_id) {
+    const { data: links } = await admin.from("user_auth_links")
+      .select("auth_id")
+      .eq("user_id", profile.user_id)
+      .eq("provider", "telegram");
+    for (const l of links || []) {
+      const { data } = await admin.auth.admin.getUserById(l.auth_id);
+      if (data?.user?.email === email) return data.user.id;
+    }
+    if (profile.auth_id) {
+      const { data } = await admin.auth.admin.getUserById(profile.auth_id);
+      if (data?.user?.email === email) return data.user.id;
+    }
   }
   for (let page = 1; page <= 50; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
