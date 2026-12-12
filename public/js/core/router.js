@@ -62,6 +62,9 @@
           window.hideWbCheckoutDock();
         }
       }
+      if (currentSubScreen !== 'aiAssistant' && typeof window.unmountAiAssistantDock === 'function') {
+        window.unmountAiAssistantDock();
+      }
       
       let shadowBannerHtml = '';
 
@@ -90,6 +93,10 @@
       } else if (currentSubScreen === 'faq') {
         contentDiv.innerHTML = shadowBannerHtml + await renderFAQ();
         attachFAQHandlers();
+        ensureBackButtonForSubscreen();
+      } else if (currentSubScreen === 'aiAssistant') {
+        contentDiv.innerHTML = shadowBannerHtml + await renderAiAssistant();
+        attachAiAssistantHandlers();
         ensureBackButtonForSubscreen();
       } else {
 

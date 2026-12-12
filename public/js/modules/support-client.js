@@ -11,13 +11,21 @@
   const HOURS = 'каждый день с 10:00 до 22:00';
   const HOURS_SHORT = '10:00–22:00';
 
-  function openSupport(opts) {
+  function openSupportBot(opts) {
     const o = opts || {};
     const payload = o.reason === 'phone' ? 'phone' : o.orderId ? `order_${o.orderId}` : 'app';
     const url = `https://t.me/${BOT}?start=${encodeURIComponent(payload)}`;
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
     else window.open(url, '_blank', 'noopener');
+  }
+
+  function openSupport(opts) {
+    const o = opts || {};
+    if (o.reason === 'phone' || o.forceBot === true || typeof window.openAiAssistant !== 'function') {
+      return openSupportBot(o);
+    }
+    return window.openAiAssistant(o);
   }
 
   function ticketState(t) {
@@ -57,10 +65,11 @@
   // Нажатие на обращение открывает переписку в боте (по заказу — сразу с ним)
   document.addEventListener('click', (e) => {
     const row = e.target.closest('[data-support-ticket]');
-    if (row) openSupport({ orderId: row.dataset.supportTicket || null });
+    if (row) openSupportBot({ orderId: row.dataset.supportTicket || null });
   });
 
   window.openSupport = openSupport;
+  window.openSupportBot = openSupportBot;
   window.renderMyTickets = renderMyTickets;
   window.SUPPORT_HOURS = HOURS;
   window.SUPPORT_HOURS_SHORT = HOURS_SHORT;

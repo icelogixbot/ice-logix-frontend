@@ -202,3 +202,23 @@ html.light-theme body :is(.banner-slide-cny, .bs-hero, .bs-media, .pr-banner) {
 
 /* логотипы КРОК / ЕРИП / Оплати нарисованы белым под тёмную тему: на светлой переворачиваем яркость, оттенок сохраняем */
 html.light-theme .pm-logo-krok, html.light-theme .pm-logo-erip, html.light-theme .pm-logo-oplati { filter: invert(1) hue-rotate(180deg); }
+
+/* Встроенный ИИ-помощник (.as-*) в светлой теме */
+html.light-theme .as-head-op,
+html.light-theme .as-head-btn,
+html.light-theme .as-starter,
+html.light-theme .as-banner,
+html.light-theme .as-msg.bot .as-bubble,
+html.light-theme .as-qr {
+  box-shadow: var(--rd-card-shadow);
+}
+html.light-theme .as-hero {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 26px -16px rgba(31, 111, 224, 0.55);
+}
+html.light-theme .as-msg.me .as-bubble,
+html.light-theme .as-act.primary,
+html.light-theme .as-banner-cta { color: #fff; }
+html.light-theme .as-act:not(.primary) {
+  background: rgba(31, 111, 224, 0.12);
+  color: #124EB0;
+}
