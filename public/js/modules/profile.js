@@ -326,7 +326,7 @@
   if (copyBtn) {
     copyBtn.onclick = (e) => {
       e.stopPropagation();
-      const link = userReferralCode ? `https://t.me/icelogix_bot?startapp=ref_${userReferralCode}` : '';
+      const link = userReferralCode ? `https://t.me/icelogix_app?startapp=ref_${userReferralCode}` : '';
       if (link) {
         navigator.clipboard.writeText(link).then(() => {
           tgUtil.alert('Ссылка скопирована! Отправьте её другу.');
@@ -407,7 +407,7 @@ async function renderReferralPage() {
     } catch(e) {}
   }
 
-  const shareLink = userReferralCode ? `https://t.me/icelogix_bot?start=ref_${userReferralCode}` : '';
+  const shareLink = userReferralCode ? `https://t.me/icelogix_app?start=ref_${userReferralCode}` : '';
   const U = window.UI;
 
   return `
@@ -459,7 +459,7 @@ function attachReferralPageHandlers() {
   const copyBtn = document.getElementById('copyRefLinkBtn');
   if (copyBtn) {
     copyBtn.onclick = () => {
-      const link = userReferralCode ? `https://t.me/icelogix_bot?start=ref_${userReferralCode}` : '';
+      const link = userReferralCode ? `https://t.me/icelogix_app?start=ref_${userReferralCode}` : '';
       if (link) {
         navigator.clipboard.writeText(link).then(() => {
           if (typeof tgUtil !== 'undefined' && tgUtil.haptic) tgUtil.haptic('success');
@@ -475,7 +475,7 @@ function attachReferralPageHandlers() {
   const shareTgBtn = document.getElementById('shareTelegramRefBtn');
   if (shareTgBtn) {
     shareTgBtn.onclick = () => {
-      const link = userReferralCode ? `https://t.me/icelogix_bot?start=ref_${userReferralCode}` : '';
+      const link = userReferralCode ? `https://t.me/icelogix_app?start=ref_${userReferralCode}` : '';
       const text = encodeURIComponent('Заказываю вещи из Китая через ICE LOGIX: оригиналы, доставка в Беларусь. По моей ссылке тебе 3% кэшбэка на первый заказ:');
       const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
       if (window.Telegram?.WebApp?.openTelegramLink) {

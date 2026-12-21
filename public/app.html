@@ -168,7 +168,7 @@
   <script defer src="/js/modules/kyc-scanner.js?v=20261024_10"></script>
   <script defer src="/js/modules/kyc.js?v=20261116_sec2"></script>
   <script defer src="/js/modules/phone-gate.js?v=20261212_web2"></script>
-  <script defer src="/js/modules/web-auth.js?v=20261212_web2"></script>
+  <script defer src="/js/modules/web-auth.js?v=20261221_bot1"></script>
 <body>
   <!-- Заставка на 3 секунды: только логотип на чёрном. Уходит плавно к коду-паролю или главному экрану -->
   <!-- Network Connection Status Banner -->
@@ -244,13 +244,13 @@
       </div>
 
       <!-- Main CTA Button -->
-      <a id="gateCtaBtn" href="https://t.me/icelogix_bot" class="gate-cta-btn" target="_blank" rel="noopener">
+      <a id="gateCtaBtn" href="https://t.me/icelogix_app" class="gate-cta-btn" target="_blank" rel="noopener">
         <svg class="gate-tg-icon" viewBox="0 0 24 24">
           <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.19-.08-.05-.19-.02-.27 0-.12.03-1.99 1.27-5.62 3.72-.53.36-1.01.54-1.44.53-.47-.01-1.38-.27-2.05-.49-.83-.27-1.49-.42-1.43-.88.03-.24.38-.49 1.03-.75 4.04-1.76 6.74-2.92 8.09-3.49 3.85-1.6 4.65-1.88 5.17-1.89.11 0 .37.03.54.17.14.12.18.28.2.45-.02.07-.02.21-.04.34z"/>
         </svg>
         <span>Запустить в Telegram</span>
       </a>
-      <p class="gate-subtext">Откроется официальный чат-бот @icelogix_bot</p>
+      <p class="gate-subtext">Откроется официальный чат-бот @icelogix_app</p>
 
       <!-- Desktop QR Section -->
       <div class="gate-qr-section">
@@ -258,7 +258,7 @@
           <img id="gateQrCodeImg" class="gate-qr-img" src="" alt="QR-код для входа в бота" width="160" height="160">
         </div>
         <div class="gate-qr-caption">Отсканируйте камерой смартфона</div>
-        <a id="gateDesktopBtn" href="https://t.me/icelogix_bot" target="_blank" rel="noopener" class="gate-desktop-link">
+        <a id="gateDesktopBtn" href="https://t.me/icelogix_app" target="_blank" rel="noopener" class="gate-desktop-link">
           Открыть в Telegram Desktop / Web →
         </a>
       </div>
@@ -366,12 +366,12 @@
     
     <!-- Main Content Area -->
     <div id="content" class="main-content"></div>
-    <script>try{localStorage.removeItem('ice_tab_home_v2');localStorage.removeItem('ice_tab_screens_v2');localStorage.setItem('ice_app_v','20261216_ice3');}catch(e){}
+    <script>try{localStorage.removeItem('ice_tab_home_v2');localStorage.removeItem('ice_tab_screens_v2');localStorage.setItem('ice_app_v','20261221_bot1');}catch(e){}
     // Автообновление: Telegram сворачивает мини-приложение, а не закрывает. Сверяем версию с сервером:
     // при старте, при возврате (visibilitychange, focus, pageshow, событие Telegram «activated») — сразу перезагрузка;
     // раз в минуту в фоне — запоминаем и перезагружаем при следующем переходе (нижнее меню, «назад»), чтобы не сбить ввод.
     // Защита от цикла: на одну и ту же новую версию — не чаще раза в минуту. Версию дополняет отпечаток при сборке (scripts/stamp-versions.js).
-    (function(){var V='20261216_ice3',busy=false,last=0,stale='';
+    (function(){var V='20261221_bot1',busy=false,last=0,stale='';
     function go(){try{var p=JSON.parse(sessionStorage.getItem('ice_reload_to')||'{}');if(p.v===stale&&Date.now()-p.t<60000)return false;sessionStorage.setItem('ice_reload_to',JSON.stringify({v:stale,t:Date.now()}));}catch(e){}location.reload();return true;}
     function chk(now){var n=Date.now();if(busy||n-last<15000)return;busy=true;last=n;fetch('/?_='+n,{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/ice_app_v','([^']+)'/);if(m&&m[1]!==V){stale=m[1];if(now)go();}}).catch(function(){}).then(function(){busy=false;});}
     function wake(){if(document.hidden)return;if(stale)go();else chk(true);}
@@ -476,7 +476,7 @@
   <script defer src="/js/modules/pdd-product.js?v=20261112_livesync"></script>
   <script defer src="/js/modules/pdd-search.js?v=20261103_cancel"></script>
   <script defer src="/js/modules/calculator.js?v=20261116_sec1"></script>
-  <script defer src="/js/modules/profile.js?v=20261106_vn_float"></script>
+  <script defer src="/js/modules/profile.js?v=20261221_bot1"></script>
   <script defer src="/js/modules/finances.js?v=20261101_pm2"></script>
   <script defer src="/js/modules/wallet.js?v=20261104_rvphoto"></script>
   <script defer src="/js/modules/ice-pay.js?v=20261030_co1"></script>

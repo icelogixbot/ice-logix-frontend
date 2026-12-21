@@ -8,7 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const BOT_USERNAME = "icelogix_bot";
+const BOT_USERNAME = "icelogix_app";
 const DEFAULT_FROM_EMAIL = "ICE LOGIX <no-reply@icelogix.by>";
 
 // Встроенный список одноразовых / временных почтовых доменов (180+ популярных сервисов)

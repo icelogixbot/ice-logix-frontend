@@ -12,7 +12,7 @@
   const SUPABASE_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co';
   const WEB_AUTH_URL = SUPABASE_URL + '/functions/v1/web-auth';
   const TG_AUTH_URL = SUPABASE_URL + '/functions/v1/telegram-auth';
-  const BOT_USERNAME = 'icelogix_bot';
+  const BOT_USERNAME = 'icelogix_app';
   const STAFF = ['owner', 'admin', 'support'];
 
   let _state = null;
@@ -200,7 +200,7 @@
           '<div class="wa-tg-box" id="waTgWidgetWrap">' +
             '<div style="font-size:13px;color:var(--rd-tx2);">Загружаем кнопку входа Telegram…</div>' +
           '</div>' +
-          '<div class="wa-info">Уведомления о заказах, фото со склада и чеки будут приходить в бота @icelogix_bot. После входа понадобится подтвердить номер +375.</div>' +
+          '<div class="wa-info">Уведомления о заказах, фото со склада и чеки будут приходить в бота @icelogix_app. После входа понадобится подтвердить номер +375.</div>' +
           '<a class="rd-btn rd-btn-tonal rd-btn-block" href="https://t.me/' + BOT_USERNAME + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Открыть Mini App в Telegram</a>' +
         '</div>' +
 
@@ -634,7 +634,7 @@
         '<div class="wa-head">' +
           '<div>' +
             '<h2 class="wa-title">Привязать Telegram</h2>' +
-            '<p class="wa-sub">Получайте статусы заказов, фотоотчёты со склада и чеки прямо в бота @icelogix_bot и заходите в Mini App в один клик.</p>' +
+            '<p class="wa-sub">Получайте статусы заказов, фотоотчёты со склада и чеки прямо в бота @icelogix_app и заходите в Mini App в один клик.</p>' +
           '</div>' +
           '<button type="button" class="wa-close" id="waLtClose" aria-label="Закрыть"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
         '</div>' +
@@ -694,7 +694,7 @@
         botBtn.disabled = false;
         botBtn.textContent = 'Открыть бота ещё раз';
         stEl.className = 'wa-field-hint is-ok';
-        stEl.textContent = 'Нажмите «Start» в боте @icelogix_bot — статус обновится автоматически…';
+        stEl.textContent = 'Нажмите «Start» в боте @icelogix_app — статус обновится автоматически…';
 
         if (pollTimer) clearInterval(pollTimer);
         let ticks = 0;

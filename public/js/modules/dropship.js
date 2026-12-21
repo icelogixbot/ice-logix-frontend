@@ -46,7 +46,7 @@
       const referralOrdersCount = referralOrders.length;
       const averageCheck = referralOrdersCount > 0 ? window.moneyText(totalTurnover / referralOrdersCount) : window.moneyText(0);
 
-      const referralLink = userReferralCode ? `https://t.me/icelogix_bot?start=ref_${userReferralCode}` : null;
+      const referralLink = userReferralCode ? `https://t.me/icelogix_app?start=ref_${userReferralCode}` : null;
 
       const contentHubItems = [
         { title: 'Баннер 1200x628', image: 'https://via.placeholder.com/300x200?text=Banner', text: 'Лучшие кроссовки из Китая! Скидка 10% по коду DROP10' },

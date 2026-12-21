@@ -702,7 +702,7 @@ async function renderSettingsPage(initialTab = 'account') {
 
     <p class="st-cap">Каналы уведомлений</p>
     <div class="rd-card rd-list">
-      ${switchRow('notifyChannelTelegram', 'send', 'Telegram-бот', tgLinked ? 'Статусы заказов и фото со склада в @icelogix_bot' : 'Сначала привяжите Telegram в разделе «Аккаунт»', chTelegramOn)}
+      ${switchRow('notifyChannelTelegram', 'send', 'Telegram-бот', tgLinked ? 'Статусы заказов и фото со склада в @icelogix_app' : 'Сначала привяжите Telegram в разделе «Аккаунт»', chTelegramOn)}
       ${switchRow('notifyChannelEmail', 'mail', 'Основная почта', emailConfirmed ? 'Письма на ' + U.esc(email) : 'Сначала подтвердите основную почту кодом', chEmailOn)}
     </div>
 
@@ -1625,7 +1625,7 @@ function showAuthPage() {
           const script = document.createElement('script');
           script.async = true;
           script.src = 'https://telegram.org/js/telegram-widget.js?22';
-          script.setAttribute('data-telegram-login', 'icelogix_bot');
+          script.setAttribute('data-telegram-login', 'icelogix_app');
           script.setAttribute('data-size', 'large');
           script.setAttribute('data-onauth', 'onTelegramAuth(user)');
           script.setAttribute('data-request-access', 'write');

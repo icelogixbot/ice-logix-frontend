@@ -421,7 +421,7 @@
         }
 
         function rvOpenBot(start) {
-          const u = 'https://t.me/icelogix_bot?start=' + start;
+          const u = 'https://t.me/icelogix_app?start=' + start;
           const tgw = window.Telegram && window.Telegram.WebApp;
           if (tgw && typeof tgw.openTelegramLink === 'function') tgw.openTelegramLink(u);
           else openExternalLink(u);

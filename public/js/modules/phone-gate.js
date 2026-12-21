@@ -239,7 +239,7 @@
         window.open(res.bot_url, '_blank', 'noopener,noreferrer');
         botBtn.disabled = false;
         botBtn.textContent = 'Открыть бота ещё раз';
-        botStatus.textContent = 'В боте @icelogix_bot нажмите «Start» и затем «Поделиться номером». Окно обновится само…';
+        botStatus.textContent = 'В боте @icelogix_app нажмите «Start» и затем «Поделиться номером». Окно обновится само…';
         botLinkWrap.innerHTML = '<a class="pg-bot-link" href="' + res.bot_url + '" target="_blank" rel="noopener noreferrer">Если Telegram не открылся, нажмите здесь</a>';
 
         if (pollTimer) clearInterval(pollTimer);

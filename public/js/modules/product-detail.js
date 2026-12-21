@@ -144,7 +144,7 @@ function attachProductDetailHandlers() {
   const share = document.getElementById('pdShareBtn');
   if (share) share.onclick = async () => {
     const title = p ? (p.title || 'Товар') : 'Товар';
-    const link = 'https://t.me/icelogix_bot';
+    const link = 'https://t.me/icelogix_app';
     try {
       const tg = window.Telegram && window.Telegram.WebApp;
       if (tg && tg.openTelegramLink) { tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Смотри, что нашёл в ICE LOGIX: ' + title)}`); return; }
