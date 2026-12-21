@@ -13,9 +13,10 @@
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_Lg_XPmJiyjEfJ3HBZdridA_y6oozpr3';
+  const SUPABASE_URL = (window.ICELOGIX_API_URL || 'https://vrvwdagjpttvfvjanbwq.supabase.co').replace(/\/+$/, '');
+  const SUPABASE_KEY = window.ICELOGIX_API_KEY || 'sb_publishable_Lg_XPmJiyjEfJ3HBZdridA_y6oozpr3';
   const API_URL = `${SUPABASE_URL}/functions/v1/support-api`;
+  const IS_SELF_HOSTED_API = !/\.supabase\.co$/i.test((() => { try { return new URL(SUPABASE_URL).hostname; } catch (_) { return ''; } })());
   const SUPPORT_BOT = 'icelogix_support_bot';
   const CLOSED_LIMIT = 100;
   const MAX_FILE = 20 * 1024 * 1024;
@@ -58,6 +59,12 @@
     templates: null,
     blobUrls: new Map(),
     channel: null,
+    ws: null,
+    wsPing: null,
+    wsRetry: null,
+    wsClosing: false,
+    wsAttempts: 0,
+    pollTimer: null,
   };
 
   const store = {
@@ -237,7 +244,7 @@
     bind();
     await Promise.all([loadTickets(), loadTeamNames()]);
     subscribe();
-    window.addEventListener('pagehide', () => { if (S.channel) { try { S.sb.removeChannel(S.channel); } catch (_) {} S.channel = null; } });
+    window.addEventListener('pagehide', unsubscribeRealtime);
 
     const params = new URLSearchParams(location.search);
     const start = params.get('ticket') || (isDesktop() ? store.get('sd_active') : null);
@@ -1061,42 +1068,165 @@
   }
 
   // ══════════════════════════════════════════════════════════════════════════
-  // РЕАЛЬНОЕ ВРЕМЯ
+  // РЕАЛЬНОЕ ВРЕМЯ (WebSocket /realtime/v1/support-ws + фолбэк Supabase Realtime)
   // ══════════════════════════════════════════════════════════════════════════
 
-  function subscribe() {
-    if (S.channel) S.sb.removeChannel(S.channel);
+  function onTicketEvent(p) {
+    if (!p) return;
+    if (p.eventType === 'DELETE') {
+      if (p.old && p.old.id != null) { S.tickets.delete(p.old.id); renderFilters(); renderList(); }
+      return;
+    }
+    const row = p.new;
+    if (!row || row.id == null) return;
+    const prev = S.tickets.get(row.id);
+    const merged = Object.assign({}, prev || {}, row);
+    if (row.id === S.activeId && document.visibilityState === 'visible' && $('sdApp').classList.contains('in-chat')) merged.unread_by_operator = false;
+    S.tickets.set(row.id, merged);
+    renderFilters();
+    renderList();
+    if (row.id === S.activeId) {
+      renderWho();
+      if (!prev || prev.status !== row.status || prev.operator_id !== row.operator_id || prev.order_id !== row.order_id) renderActions();
+    }
+  }
+
+  function onMessageEvent(p) {
+    if (!p) return;
+    if (p.eventType === 'INSERT' && p.new) {
+      upsertMessage(p.new);
+      if (p.new.ticket_id === S.activeId && p.new.sender_type === 'client') {
+        S.sb.from('support_tickets').update({ unread_by_operator: false }).eq('id', S.activeId).then(() => {});
+      }
+    } else if (p.eventType === 'DELETE' && p.old) {
+      const before = S.messages.length;
+      S.messages = S.messages.filter((m) => String(m.id) !== String(p.old.id));
+      if (S.messages.length !== before) renderMessages();
+    }
+  }
+
+  function unsubscribeRealtime() {
+    S.wsClosing = true;
+    if (S.wsPing) { clearInterval(S.wsPing); S.wsPing = null; }
+    if (S.wsRetry) { clearTimeout(S.wsRetry); S.wsRetry = null; }
+    if (S.pollTimer) { clearInterval(S.pollTimer); S.pollTimer = null; }
+    if (S.ws) {
+      try { S.ws.onopen = S.ws.onmessage = S.ws.onerror = S.ws.onclose = null; S.ws.close(); } catch (_) {}
+      S.ws = null;
+    }
+    if (S.channel) {
+      try { S.sb.removeChannel(S.channel); } catch (_) {}
+      S.channel = null;
+    }
+  }
+
+  function startFallbackPoll() {
+    if (S.pollTimer) return;
+    S.pollTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      loadTickets();
+      if (S.activeId) {
+        S.sb.from('support_messages').select('*').eq('ticket_id', S.activeId).order('created_at', { ascending: true }).limit(500)
+          .then(({ data }) => { if (data) { S.messages = data; renderMessages(); } });
+      }
+    }, 12000);
+  }
+
+  function subscribeSupabaseRealtime() {
+    if (!S.sb || typeof S.sb.channel !== 'function') {
+      startFallbackPoll();
+      return;
+    }
+    if (S.channel) { try { S.sb.removeChannel(S.channel); } catch (_) {} S.channel = null; }
     S.channel = S.sb.channel(`support-desk-${Date.now()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, (p) => {
-        if (p.eventType === 'DELETE') { S.tickets.delete(p.old.id); renderFilters(); renderList(); return; }
-        const row = p.new;
-        const prev = S.tickets.get(row.id);
-        const merged = Object.assign({}, prev || {}, row);
-        if (row.id === S.activeId && document.visibilityState === 'visible' && $('sdApp').classList.contains('in-chat')) merged.unread_by_operator = false;
-        S.tickets.set(row.id, merged);
-        renderFilters();
-        renderList();
-        if (row.id === S.activeId) {
-          renderWho();
-          if (!prev || prev.status !== row.status || prev.operator_id !== row.operator_id || prev.order_id !== row.order_id) renderActions();
-        }
-      })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, (p) => {
-        upsertMessage(p.new);
-        if (p.new.ticket_id === S.activeId && p.new.sender_type === 'client') {
-          S.sb.from('support_tickets').update({ unread_by_operator: false }).eq('id', S.activeId).then(() => {});
-        }
-      })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'support_messages' }, (p) => {
-        const before = S.messages.length;
-        S.messages = S.messages.filter((m) => String(m.id) !== String(p.old.id));
-        if (S.messages.length !== before) renderMessages();
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, onTicketEvent)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, onMessageEvent)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'support_messages' }, onMessageEvent)
       .subscribe((status) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setTimeout(() => { subscribe(); loadTickets(); }, 4000);
+          S.wsRetry = setTimeout(() => { subscribe(); loadTickets(); }, 4000);
         }
       });
+  }
+
+  async function subscribeSelfHostedWs() {
+    if (typeof WebSocket !== 'function') {
+      subscribeSupabaseRealtime();
+      return;
+    }
+    S.wsClosing = false;
+    let token = '';
+    try {
+      const { data } = await S.sb.auth.getSession();
+      token = (data && data.session && data.session.access_token) || '';
+    } catch (_) {}
+    if (!token) {
+      startFallbackPoll();
+      return;
+    }
+    const wsBase = SUPABASE_URL.replace(/^http/i, 'ws');
+    const wsUrl = `${wsBase}/realtime/v1/support-ws?token=${encodeURIComponent(token)}`;
+    let ws;
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch (_) {
+      subscribeSupabaseRealtime();
+      return;
+    }
+    S.ws = ws;
+    ws.onopen = () => {
+      if (S.ws !== ws) return;
+      const wasReconnect = S.wsAttempts > 0;
+      S.wsAttempts = 0;
+      if (S.pollTimer) { clearInterval(S.pollTimer); S.pollTimer = null; }
+      if (S.wsPing) clearInterval(S.wsPing);
+      S.wsPing = setInterval(() => {
+        if (S.ws && S.ws.readyState === 1) {
+          try { S.ws.send('ping'); } catch (_) {}
+        }
+      }, 25000);
+      if (wasReconnect) loadTickets();
+    };
+    ws.onmessage = (e) => {
+      if (!e || typeof e.data !== 'string' || e.data === 'pong') return;
+      let ev;
+      try { ev = JSON.parse(e.data); } catch (_) { return; }
+      if (!ev || ev.eventType === 'CONNECTED') return;
+      if (ev.table === 'support_tickets') onTicketEvent(ev);
+      else if (ev.table === 'support_messages') onMessageEvent(ev);
+    };
+    ws.onerror = () => {
+      // Обработка и фолбэк происходят в onclose
+    };
+    ws.onclose = async (e) => {
+      if (S.ws === ws) S.ws = null;
+      if (S.wsPing) { clearInterval(S.wsPing); S.wsPing = null; }
+      if (S.wsClosing) return;
+      if (e && e.code === 4403) {
+        startFallbackPoll();
+        return;
+      }
+      if (e && e.code === 4401) {
+        try { await S.sb.auth.refreshSession(); } catch (_) {}
+      }
+      S.wsAttempts += 1;
+      if (S.wsAttempts >= 4) {
+        // После 4 неудачных попыток включаем мягкий опрос и продолжаем редкие попытки восстановить WS
+        startFallbackPoll();
+      }
+      const delay = Math.min(15000, 2000 * Math.pow(2, Math.min(S.wsAttempts - 1, 3)));
+      if (S.wsRetry) clearTimeout(S.wsRetry);
+      S.wsRetry = setTimeout(() => {
+        if (!S.wsClosing) subscribeSelfHostedWs();
+      }, delay);
+    };
+  }
+
+  function subscribe() {
+    unsubscribeRealtime();
+    S.wsClosing = false;
+    if (IS_SELF_HOSTED_API) subscribeSelfHostedWs();
+    else subscribeSupabaseRealtime();
   }
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -1159,6 +1289,7 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        if (IS_SELF_HOSTED_API && (!S.ws || S.ws.readyState > 1)) subscribe();
         loadTickets();
         if (S.activeId) {
           S.sb.from('support_messages').select('*').eq('ticket_id', S.activeId).order('created_at', { ascending: true }).limit(500)
