@@ -1071,14 +1071,21 @@
   // РЕАЛЬНОЕ ВРЕМЯ (WebSocket /realtime/v1/support-ws + фолбэк Supabase Realtime)
   // ══════════════════════════════════════════════════════════════════════════
 
-  function onTicketEvent(p) {
+  async function onTicketEvent(p) {
     if (!p) return;
     if (p.eventType === 'DELETE') {
       if (p.old && p.old.id != null) { S.tickets.delete(p.old.id); renderFilters(); renderList(); }
       return;
     }
-    const row = p.new;
+    let row = p.new;
     if (!row || row.id == null) return;
+    // Компактный pg_notify не шлёт длинные текстовые поля — дозагружаем полную строку по id
+    if (p.compact && S.sb) {
+      try {
+        const { data } = await S.sb.from('support_tickets').select(TICKET_FIELDS).eq('id', row.id).maybeSingle();
+        if (data) row = data;
+      } catch (_) { /* используем компактные поля */ }
+    }
     const prev = S.tickets.get(row.id);
     const merged = Object.assign({}, prev || {}, row);
     if (row.id === S.activeId && document.visibilityState === 'visible' && $('sdApp').classList.contains('in-chat')) merged.unread_by_operator = false;
@@ -1091,11 +1098,21 @@
     }
   }
 
-  function onMessageEvent(p) {
+  async function onMessageEvent(p) {
     if (!p) return;
-    if (p.eventType === 'INSERT' && p.new) {
-      upsertMessage(p.new);
-      if (p.new.ticket_id === S.activeId && p.new.sender_type === 'client') {
+    if ((p.eventType === 'INSERT' || p.eventType === 'UPDATE') && p.new) {
+      let msg = p.new;
+      if (p.compact && msg.id != null && S.sb) {
+        // Если сообщение не из активного тикета, не делаем лишний запрос
+        if (msg.ticket_id !== S.activeId) return;
+        try {
+          const { data } = await S.sb.from('support_messages').select('*').eq('id', msg.id).maybeSingle();
+          if (!data) return;
+          msg = data;
+        } catch (_) { return; }
+      }
+      upsertMessage(msg);
+      if (msg.ticket_id === S.activeId && msg.sender_type === 'client') {
         S.sb.from('support_tickets').update({ unread_by_operator: false }).eq('id', S.activeId).then(() => {});
       }
     } else if (p.eventType === 'DELETE' && p.old) {
@@ -1165,7 +1182,8 @@
       return;
     }
     const wsBase = SUPABASE_URL.replace(/^http/i, 'ws');
-    const wsUrl = `${wsBase}/realtime/v1/support-ws?token=${encodeURIComponent(token)}`;
+    // Токен передаётся в первом WS-сообщении после открытия, а не в URL (не попадает в access-логи Nginx)
+    const wsUrl = `${wsBase}/realtime/v1/support-ws`;
     let ws;
     try {
       ws = new WebSocket(wsUrl);
@@ -1176,6 +1194,12 @@
     S.ws = ws;
     ws.onopen = () => {
       if (S.ws !== ws) return;
+      try {
+        ws.send(JSON.stringify({ type: 'auth', token }));
+      } catch (_) {
+        try { ws.close(); } catch (__) {}
+        return;
+      }
       const wasReconnect = S.wsAttempts > 0;
       S.wsAttempts = 0;
       if (S.pollTimer) { clearInterval(S.pollTimer); S.pollTimer = null; }
