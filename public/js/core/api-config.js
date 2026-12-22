@@ -12,13 +12,13 @@
 (function () {
   'use strict';
 
-  const DEFAULT_TARGET = 'supabase';
+  const DEFAULT_TARGET = 'vps';
   const SUPABASE_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_Lg_XPmJiyjEfJ3HBZdridA_y6oozpr3';
 
   const VPS_URL = 'https://api.icelogix.by';
-  // Заполняется публичным ANON_KEY из .local_vps_secrets/public_client_keys.json перед Этапом 4/5
-  const VPS_ANON_KEY = '';
+  // Публичный ANON_KEY собственного VPS API (из .local_vps_secrets/public_client_keys.json)
+  const VPS_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjIxMTMzMDY1MTYsImlhdCI6MTc5Nzk0NjUxNiwiaXNzIjoiaWNlbG9naXgtYXBpIiwicm9sZSI6ImFub24ifQ._e-VzrMXdpMUTOtjZYmsA5u2LaFeq7Gps9fCrpnIZPI';
 
   const LS_TARGET = 'ice_api_target';
   const LS_VPS_KEY = 'ice_vps_anon_key';
