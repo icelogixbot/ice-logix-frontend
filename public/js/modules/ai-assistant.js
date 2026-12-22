@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const ASSISTANT_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/assistant-chat';
+  const ASSISTANT_URL = (window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('assistant-chat') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/assistant-chat');
   const SUBSCREENS = new Set(['myOrders', 'marketplaces', 'faq', 'about', 'sizeGuides', 'productsCatalog']);
 
   const ACTION_ICONS = {

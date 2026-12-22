@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co';
+  const SUPABASE_URL = (window.ICELOGIX_API_URL || 'https://vrvwdagjpttvfvjanbwq.supabase.co').replace(/\/+$/, '');
   const WEB_AUTH_URL = SUPABASE_URL + '/functions/v1/web-auth';
   const TG_AUTH_URL = SUPABASE_URL + '/functions/v1/telegram-auth';
   const BOT_USERNAME = 'icelogix_app';

@@ -241,7 +241,7 @@
 
       if (isTelegramUser) {
         if (typeof tgUtil !== 'undefined' && tgUtil.haptic) tgUtil.haptic('light');
-        const otpRes = await fetch('https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth', {
+        const otpRes = await fetch((window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('telegram-auth') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth'), {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -262,7 +262,7 @@
         });
         if (!code) return;
 
-        const deleteRes = await fetch('https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth', {
+        const deleteRes = await fetch((window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('telegram-auth') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth'), {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',
@@ -284,7 +284,7 @@
         });
         if (!pwd) return;
 
-        const deleteRes = await fetch('https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth', {
+        const deleteRes = await fetch((window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('telegram-auth') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth'), {
           method: 'POST',
           headers: { 
             'Content-Type': 'application/json',

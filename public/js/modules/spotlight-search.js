@@ -876,7 +876,7 @@
   // ============================================================
   // АССИСТЕНТ: наша ИИ через функцию assistant-chat (по кнопке или Enter)
   // ============================================================
-  const ASSISTANT_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/assistant-chat';
+  const ASSISTANT_URL = (window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('assistant-chat') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/assistant-chat');
 
   function escHtml(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

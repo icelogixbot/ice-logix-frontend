@@ -4,8 +4,8 @@
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_Lg_XPmJiyjEfJ3HBZdridA_y6oozpr3';
+  const SUPABASE_URL = (window.ICELOGIX_API_URL || 'https://vrvwdagjpttvfvjanbwq.supabase.co').replace(/\/+$/, '');
+  const SUPABASE_KEY = window.ICELOGIX_API_KEY || 'sb_publishable_Lg_XPmJiyjEfJ3HBZdridA_y6oozpr3';
   const MOD_BOT = 'icx_moder_adm_bot';
   const PAGE = 40;
 

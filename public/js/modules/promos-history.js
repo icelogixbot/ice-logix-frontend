@@ -1572,7 +1572,7 @@ function showAuthPage() {
       emailSubmitBtn.textContent = 'Ожидайте...'; emailSubmitBtn.disabled = true;
       try {
         localStorage.removeItem('ice_logged_out');
-        const res = await fetch('https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth', {
+        const res = await fetch((window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('telegram-auth') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ initData: tg.initData })
@@ -1602,7 +1602,7 @@ function showAuthPage() {
             errEl.classList.add('hidden');
             emailSubmitBtn.textContent = 'Ожидайте...'; emailSubmitBtn.disabled = true;
             try {
-              const res = await fetch('https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth', {
+              const res = await fetch((window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('telegram-auth') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ widgetData: user })

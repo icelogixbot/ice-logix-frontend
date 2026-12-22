@@ -4,7 +4,7 @@
 // Когда подключена: новая карта — страница bePaid, привязанная карта — списание по токену (банк может спросить код),
 // ЕРИП — номер счёта для оплаты в любом банке. Номер карты в приложение не вводится.
 (function () {
-  const FN_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/payments';
+  const FN_URL = (window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('payments') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/payments');
   let _config = null;
 
   const U = () => window.UI;

@@ -2025,7 +2025,7 @@ window.refreshLiveTab = async function () {
       const errEl = document.getElementById('authErrorMsg');
       if(errEl) errEl.classList.add('hidden');
       try {
-        const res = await fetch('https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth', {
+        const res = await fetch((window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('telegram-auth') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ widgetData: user })
@@ -2633,9 +2633,9 @@ let adminOrdersTotalPages = 1;
           console.warn('Telegram WebApp is not available. Running in browser preview mode.');
         }
 
-        // Safe Supabase check
-        const SUPABASE_URL = 'https://vrvwdagjpttvfvjanbwq.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_Lg_XPmJiyjEfJ3HBZdridA_y6oozpr3';
+        // Safe Supabase / self-hosted VPS API check (управляется js/core/api-config.js)
+        const SUPABASE_URL = window.ICELOGIX_API_URL || 'https://vrvwdagjpttvfvjanbwq.supabase.co';
+        const SUPABASE_ANON_KEY = window.ICELOGIX_API_KEY || 'sb_publishable_Lg_XPmJiyjEfJ3HBZdridA_y6oozpr3';
         
         if (window.supabase) {
           supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -2669,7 +2669,7 @@ let adminOrdersTotalPages = 1;
             
             if (!activeSession && tg?.initData && localStorage.getItem('ice_logged_out') !== 'true') {
                 try {
-                    const res = await fetch('https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth', {
+                    const res = await fetch((window.ICELOGIX_FN_URL ? window.ICELOGIX_FN_URL('telegram-auth') : 'https://vrvwdagjpttvfvjanbwq.supabase.co/functions/v1/telegram-auth'), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ initData: tg.initData })

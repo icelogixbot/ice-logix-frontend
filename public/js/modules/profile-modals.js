@@ -851,10 +851,11 @@ window.showVipSectionModal = () => {
   
   const _esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
 
+  const _stUrl = (p) => (window.ICELOGIX_STORAGE_URL ? window.ICELOGIX_STORAGE_URL('legit-references', p) : 'https://vrvwdagjpttvfvjanbwq.supabase.co/storage/v1/object/public/legit-references/' + p);
   const vipItems = [
-    { id: 'vip-1', title: 'Nike Air Jordan 1 Low Travis Scott "Reverse Mocha"', price: 280, oldPrice: 650, img: 'https://vrvwdagjpttvfvjanbwq.supabase.co/storage/v1/object/public/legit-references/nike/air-jordan-1-low-travis-scott/side.jpg', brand: 'Nike', platform: 'Poizon' },
-    { id: 'vip-2', title: 'Stone Island Hoodie Sweatshirt Black', price: 220, oldPrice: 520, img: 'https://vrvwdagjpttvfvjanbwq.supabase.co/storage/v1/object/public/legit-references/stone-island/stone-island-hoodie/side.jpg', brand: 'Stone Island', platform: 'Poizon' },
-    { id: 'vip-3', title: 'Arc\'teryx Beta LT Jacket Black', price: 340, oldPrice: 850, img: 'https://vrvwdagjpttvfvjanbwq.supabase.co/storage/v1/object/public/legit-references/stone-island/stone-island-softshell/side.jpg', brand: 'Arc\'teryx', platform: 'Zalando' }
+    { id: 'vip-1', title: 'Nike Air Jordan 1 Low Travis Scott "Reverse Mocha"', price: 280, oldPrice: 650, img: _stUrl('nike/air-jordan-1-low-travis-scott/side.jpg'), brand: 'Nike', platform: 'Poizon' },
+    { id: 'vip-2', title: 'Stone Island Hoodie Sweatshirt Black', price: 220, oldPrice: 520, img: _stUrl('stone-island/stone-island-hoodie/side.jpg'), brand: 'Stone Island', platform: 'Poizon' },
+    { id: 'vip-3', title: 'Arc\'teryx Beta LT Jacket Black', price: 340, oldPrice: 850, img: _stUrl('stone-island/stone-island-softshell/side.jpg'), brand: 'Arc\'teryx', platform: 'Zalando' }
   ];
 
   const renderVipGrid = () => {
