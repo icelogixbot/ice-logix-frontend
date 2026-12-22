@@ -157,7 +157,7 @@
 
   function sectionsHtml(a, role) {
     const I = U().icon;
-    return `<div class="ad-tiles">${SECTIONS.filter((s) => (s.id !== 'team' || role === 'owner' || role === 'admin') && ((s.id !== 'settings' && s.id !== 'system') || role === 'owner')).map((s) => {
+    return `<div class="ad-tiles">${SECTIONS.filter((s) => (s.id !== 'team' || role === 'owner' || role === 'admin') && ((s.id !== 'settings' && s.id !== 'system' && s.id !== 'moderator') || role === 'owner')).map((s) => {
       const c = s.count ? n(s.count(a)) : 0;
       return `<button type="button" class="rd-card ad-tile" data-section="${s.id}">
         <span class="rd-ico">${I(s.icon, 22)}</span>

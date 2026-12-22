@@ -1,5 +1,5 @@
 /* ICE LOGIX — Админка, экран «Модерация»: чаты и каналы, правила, стоп-слова, бан везде, журнал.
-   Данные — серверные функции admin_mod_*. Сам бот-модератор живёт отдельно (ice-logix-moderator/). */
+   Данные — серверные функции admin_mod_* (только владелец). Модерация работает внутри основного бота (@icelogix_app). */
 (function () {
   'use strict';
   const AD = window.AD;
@@ -26,7 +26,7 @@
     gban: 'Бан везде', manual: 'Вручную', service: 'Служебное',
   };
 
-  // Настройки по группам. Ключи и значения по умолчанию совпадают с DEFAULTS в moderator_bot.py
+  // Настройки по группам. Ключи и значения по умолчанию совпадают с DEFAULTS в ICE LOGIX BOT/chat_moderator.py
   const GROUPS = [
     { title: 'Новые участники', items: [
       { k: 'captcha', t: 'switch', l: 'Проверка «я не бот»', h: 'Новичок должен нажать кнопку' },
@@ -146,7 +146,7 @@
       return `<button class="rd-row" data-chat="${esc(c.chat_id)}"><div class="rd-row-body"><div class="rd-row-title">${esc(c.title || c.chat_id)}</div><div class="rd-row-text">${esc(sub)}</div></div>${st}</button>`;
     }).join('');
     host.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:12px">${stat(d.actions_24h, 'действий за сутки')}${stat(d.bans_24h, 'банов за сутки')}${stat(d.gbans, 'бан везде')}</div>
-      ${chatCache.length ? `<div class="rd-card rd-list">${rows}</div>` : AD.emptyHtml({ icon: 'shield', title: 'Чатов пока нет', text: 'Добавьте бота-модератора администратором в чат или канал — он появится здесь сам.' })}`;
+      ${chatCache.length ? `<div class="rd-card rd-list">${rows}</div>` : AD.emptyHtml({ icon: 'shield', title: 'Чатов пока нет', text: 'Добавьте @icelogix_app администратором в чат или канал — он появится здесь сам.' })}`;
     host.querySelectorAll('[data-chat]').forEach((b) => { b.onclick = () => { haptic('light'); AD.open('admin_mod_chat', { chat_id: b.dataset.chat }); }; });
     if (chatCache.length && AD.mountCta) AD.mountCta({ label: 'Настройки для всех чатов', run: applyAll }, 'adModRoot');
   }
@@ -238,8 +238,8 @@
     document.getElementById('adModChatSub').textContent = [KIND_RU[c.kind] || 'Чат', c.username ? '@' + c.username : ''].filter(Boolean).join(' · ');
     const s = c.stats || {};
     const stat = (n, t) => `<div class="rd-card" style="flex:1;padding:12px 14px"><div style="font-size:20px;font-weight:700">${AD.num(n || 0)}</div><div class="rd-row-text">${t}</div></div>`;
-    const rightsWarn = !c.bot_is_admin ? 'Бот не администратор этого чата — модерация не работает.'
-      : (!c.can_delete || !c.can_restrict ? 'Боту не хватает прав: нужны «Удалять сообщения» и «Блокировать участников».' : '');
+    const rightsWarn = !c.bot_is_admin ? 'Бот @icelogix_app не администратор этого чата — добавьте его в админы, иначе модерация не работает.'
+      : (!c.can_delete || !c.can_restrict ? 'Боту @icelogix_app не хватает прав: нужны «Удалять сообщения» и «Блокировать участников».' : '');
     host.innerHTML = `${rightsWarn ? `<div class="rd-card" style="padding:12px 14px;margin-bottom:12px"><span class="rd-status warn">Внимание</span> <span class="rd-row-text">${rightsWarn}</span></div>` : ''}
       ${c.kind === 'channel' && c.linked_chat_id ? `<div class="rd-row-text" style="margin-bottom:12px">Комментарии модерируются в связанной группе.</div>` : ''}
       <div style="display:flex;gap:8px;margin-bottom:12px">${stat(s.deleted_24h, 'удалено')}${stat(s.warned_24h, 'предупреждений')}${stat(s.banned_24h, 'банов')}</div>
@@ -336,7 +336,7 @@
     const res = await AD.rpc('admin_mod_log', { p_chat_id: null, p_limit: PAGE, p_offset: 0 });
     if (fail(my, host, res)) return;
     const list = res.data || [];
-    if (!list.length) { host.innerHTML = AD.emptyHtml({ icon: 'text', title: 'Журнал пуст', text: 'Здесь появятся действия бота-модератора.' }); return; }
+    if (!list.length) { host.innerHTML = AD.emptyHtml({ icon: 'text', title: 'Журнал пуст', text: 'Здесь появятся действия модерации.' }); return; }
     const rows = list.map((a) => {
       const what = ACTION_RU[a.action] || a.action;
       const rule = a.rule ? (RULE_RU[a.rule] || a.rule) : '';

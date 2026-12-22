@@ -1,0 +1,2 @@
+-- Откат миграции 20261222120000_moderator_owner_only.sql: возвращает доступ admin_mod_* для роли admin и выше.
+-- Для отката перепримените функции из 20261102100000_moderator.sql (где admin_require('admin')).
